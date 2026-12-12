@@ -1,12 +1,22 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Mode À deux : un document par téléphone (duo/{uid}), lisible par les autres via le code partagé.
+    // Mode À deux : un document par téléphone (duo/{uid}). Code de 8 caractères (31^8 ≈ 850 milliards de combinaisons).
+    // On ne peut lire le document d'un autre téléphone que si l'on a soi-même déjà rejoint ce même code :
+    // impossible de parcourir les codes des autres couples sans en connaître un.
+    function myCode() {
+      return get(/databases/$(database)/documents/duo/$(request.auth.uid)).data.code;
+    }
+    function linked() {
+      return exists(/databases/$(database)/documents/duo/$(request.auth.uid));
+    }
     match /duo/{u} {
-      allow get: if request.auth != null;
-      allow list: if request.auth != null && request.query.limit <= 8;
+      allow get: if request.auth != null
+        && (request.auth.uid == u || (linked() && resource.data.code == myCode()));
+      allow list: if request.auth != null && request.query.limit <= 8
+        && linked() && resource.data.code == myCode();
       allow create, update: if request.auth != null && request.auth.uid == u
-        && request.resource.data.code is string && request.resource.data.code.size() <= 8
+        && request.resource.data.code is string && request.resource.data.code.size() == 8
         && request.resource.size() < 200000;
       allow delete: if request.auth != null && request.auth.uid == u;
     }
