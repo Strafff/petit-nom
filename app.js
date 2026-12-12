@@ -101,7 +101,8 @@ function save(){S.at=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}
 const ses=()=>S.sess[S.mode];
 const cur=()=>ses().V[ses().who];
 const meName=()=>S.moi||'Toi';
-const pname=()=>S.partner||'Partenaire';
+const pname=()=>S.partner||(S.mode==='duo'&&Object.values(remote||{}).map(r=>r.name).find(n=>n&&n!=='Parent'))||'Partenaire';
+const HOSTED=/^https?:$/.test(location.protocol)&&!/claude\.ai$|claudeusercontent|claude\.site/.test(location.hostname);
 const whoName=w=>w==='A'?meName():pname();
 const yesOf=v=>Object.keys(v.votes).filter(n=>v.votes[n]!=='n');
 const heartsOf=v=>Object.keys(v.votes).filter(n=>v.votes[n]==='h');
@@ -125,14 +126,19 @@ function styOK(x,f){const L=styL(f);if(!L.length)return true;const sub=subL(f);
 function togSty(f,k){const L=styL(f),i=L.indexOf(k);if(i>=0){L.splice(i,1);f.sub=subL(f).filter(z=>!z.startsWith(k+':')).join(',')}else L.push(k);f.sty=L.length?L.join(','):'all';if(!L.length)f.sub=''}
 function togSub(f,z){const L=subL(f),i=L.indexOf(z);if(i>=0)L.splice(i,1);else L.push(z);f.sub=L.join(',')}
 function normF(f){f.sty=styL(f).join(',')||'all';if(f.sty==='all')f.sub='';if(typeof f.sub!=='string')f.sub='';if(f.pop&&f.pop!=='all')f.pop='all'}
-function pool(){normF(ses().filt);const s=ses(),key=S.mode+s.seed+s.order+JSON.stringify(s.filt);if(poolCache.key===key)return poolCache.list;
- const r=rnd(s.seed);let arr=D.map(x=>{const u=r();let w=1;
+const codeSeed=c=>{let h=7;for(const ch of String(c))h=(h*31+ch.charCodeAt(0))%2147483000;return h+1};
+function pool(){normF(ses().filt);const s=ses(),seed=S.mode==='duo'?codeSeed(duoCode()):s.seed,key=S.mode+seed+s.order+JSON.stringify(s.filt);if(poolCache.key===key)return poolCache.list;
+ const r=rnd(seed);let arr=D.map(x=>{const u=r();let w=1;
   if(s.order==='mix'){{const br=Math.min(...x.r.filter(v=>v>0),1e5);w=1/(1+br/150)**1.5}if(x.m)w*=/^(Variante|Forme|Féminin|Masculin|Diminutif)/.test(x.m)?2:4}
   return[s.order==='pop'?(x.rk||1e6)+u:s.order==='rand'?u:-Math.log(u+1e-9)/w,x]});
  arr.sort((a,b)=>a[0]-b[0]);const list=arr.map(a=>a[1]).filter(x=>passes(x,s.filt));poolCache={key,list};return list}
 function deck(){const s=ses(),v=cur().votes;
  if(s.tri){return s.tri.q.slice(s.tri.i).filter(n=>v[n]&&v[n]!=='n').map(n=>BY[n])}
- return pool().filter(x=>!v[x.n])}
+ const L=pool().filter(x=>!v[x.n]);if(S.mode!=='duo')return L;
+ /* À deux : les oui de l'autre parent passent en premier (une carte sur deux), pour faire naître les matchs vite */
+ const s2=ses(),o=s2.who==='A'?partnerSets().y:new Set(yesOf(s2.V.A));if(!o.size)return L;
+ const P=L.filter(x=>o.has(x.n));if(!P.length)return L;const Q=L.filter(x=>!o.has(x.n)),out=[];
+ let t=(s2.round.cnt||0)%2===0;while(P.length||Q.length){const a=t&&P.length||!Q.length?P:Q;out.push(a.shift());t=!t}return out}
 function fltLabel(f){const p=[f.sx==='f'?'Filles':f.sx==='m'?'Garçons':'Filles et garçons'];
  if(f.sty!=='all')p.push(styL(f).map(k=>STY_S[k]).join(' + '));
  if(f.pop!=='all')p.push(f.pop);if(f.len!=='all')p.push({c:'Courts',m:'Moyens',l:'Longs'}[f.len]);
@@ -276,19 +282,19 @@ function vFin(){const s=ses(),f=s.fin;
 /* ---------- à deux ---------- */
 function vDuo(){if(S.mode!=='duo')return`<h1 class="h1">À deux</h1><p style="color:var(--t2)">Chaque parent vote de son côté, sur son téléphone ou à tour de rôle sur celui-ci. Petit Nom ne montre que vos oui communs.</p><p class="note">Le mode à deux a sa propre session : tes votes solo restent à part.</p><button class="btn" data-a="duoon" style="margin-top:12px">Passer en mode à deux</button>`;
  const code=S.joined||S.code,others=Object.values(remote),s=ses();
- const st=dbState==='wait'?`<div class="info"><i></i><div><b>Connexion à la synchro…</b>Vous pouvez déjà voter à tour de rôle ici.</div></div>`:dbState==='off'?`<div class="info"><i></i><div><b>Synchro indisponible ici</b>Votez à tour de rôle sur ce téléphone.</div></div>`:others.length?`<div class="info"><i class="ok"></i><div><b>${esc(others.map(o=>o.name).join(', '))} ${others.length>1?'ont':'a'} rejoint</b>${pl(partnerSets().y.size,'oui reçu','oui reçus')}</div></div>`:`<div class="info"><i></i><div><b>En attente de l'autre téléphone</b>Sur son téléphone, l'autre parent ouvre ce même lien Petit Nom, connecté à son propre compte Claude, puis saisit le code. Vous pouvez aussi voter à tour de rôle ici.</div></div>`;
- const er=duoErr?`<div class="info"><i></i><div><b>Tes votes ne partent pas</b>Ce téléphone n'a pas le droit d'envoyer ses oui. La personne qui a créé Petit Nom doit te le partager depuis son menu Partager.</div></div>`:'';
- return`<h1 class="h1">À deux</h1>${ILL.duo(meName(),pname())}<p style="color:var(--t2);margin-top:0;text-align:center">Donne ce code à l'autre parent. Dès que le code est saisi sur l'autre téléphone, vos oui communs apparaissent dans Matchs.</p>
+ const st=dbState==='wait'?`<div class="info"><i></i><div><b>Connexion à la synchro…</b>Vous pouvez déjà voter à tour de rôle ici.</div></div>`:dbState==='off'?`<div class="info"><i></i><div><b>Synchro indisponible ici</b>Votez à tour de rôle sur ce téléphone.</div></div>`:others.length?`<div class="info"><i class="ok"></i><div><b>${esc(others.map(o=>o.name).join(', '))} ${others.length>1?'ont':'a'} rejoint</b>${pl(partnerSets().y.size,'oui reçu','oui reçus')} · ${pl(counts().m,'prénom','prénoms')} en commun</div></div>`:`<div class="info"><i></i><div><b>En attente de l'autre téléphone</b>${HOSTED?'Envoie le lien à l\'autre parent. Il suffit de l\'ouvrir sur son téléphone, sans compte à créer.':'Sur son téléphone, l\'autre parent ouvre ce même lien Petit Nom, connecté à son propre compte Claude, puis saisit le code.'} Vous pouvez aussi voter à tour de rôle ici.</div></div>`;
+ const er=duoErr?`<div class="info"><i></i><div><b>Tes votes ne partent pas</b>${HOSTED?'Vérifie la connexion internet de ce téléphone. Tes oui partiront dès qu\'elle revient.':'Ce téléphone n\'a pas le droit d\'envoyer ses oui. La personne qui a créé Petit Nom doit te le partager depuis son menu Partager.'}</div></div>`:'';
+ return`<h1 class="h1">À deux</h1>${ILL.duo(meName(),pname())}<p style="color:var(--t2);margin-top:0;text-align:center">${others.length?'Vous êtes reliés. Chacun vote de son côté, vos oui communs apparaissent tout seuls dans Liste, onglet Matchs.':'Envoie le lien à l\'autre parent. Dès qu\'il est ouvert sur l\'autre téléphone, vos oui communs apparaissent dans Liste, onglet Matchs.'}</p>
  <div class="lbl" style="text-align:center">${S.joined?'Code reçu':'Ton code'}</div><div class="code">${code.split('').map(c=>`<span>${esc(c)}</span>`).join('')}</div>
- <div style="display:flex;gap:10px"><button class="btn" data-a="sharecode" style="flex:1">${ic('share',18)} Partager le code</button><button class="btn alt" data-a="qr" style="width:56px;flex:none" aria-label="Afficher le QR code">${ic('qr',22)}</button></div>
+ <div style="display:flex;gap:10px"><button class="btn" data-a="sharecode" style="flex:1">${ic('share',18)} Envoyer le lien</button><button class="btn alt" data-a="qr" style="width:56px;flex:none" aria-label="Afficher le QR code">${ic('qr',22)}</button></div>
  ${st}${er}
- <div class="gl">Qui vote sur ce téléphone ?</div>${seg('who',[['A',esc(meName())],['B',esc(pname())]],s.who)}
+ ${others.length&&s.who==='A'?'':`<div class="gl">Qui vote sur ce téléphone ?</div>${seg('who',[['A',esc(meName())],['B',esc(pname())]],s.who)}`}
  <div class="grp"><div class="fld"><button class="go" data-a="join"><span>J'ai reçu un code</span>${ic('chev',18)}</button></div>
  <div class="fld"><label for="moi">Ton prénom</label><input id="moi" value="${esc(S.moi)}" placeholder="Toi" maxlength="30"></div>
  <div class="fld"><label for="partner">Prénom de ton partenaire</label><input id="partner" value="${esc(S.partner)}" placeholder="Partenaire" maxlength="30"></div></div>
  <div class="gl">Résultat</div><div class="grp"><div class="fld"><button class="go" data-tab="list" data-lt="m"><span>${pl(counts().m,'prénom')} en commun</span>${ic('chev',18)}</button></div>
  <div class="fld"><button class="go" data-a="duooff"><span>Revenir au mode solo</span>${ic('chev',18)}</button></div></div>
- <p class="note">Pour voter sur deux téléphones, la personne qui a créé Petit Nom le partage avec l'autre parent depuis le menu Partager, avec le droit d'utiliser l'app (pas besoin du droit de modifier). Chacun l'ouvre avec son propre compte Claude.</p>`}
+ ${HOSTED?'':'<p class="note">Pour voter sur deux téléphones, la personne qui a créé Petit Nom le partage avec l\'autre parent depuis le menu Partager, avec le droit d\'utiliser l\'app (pas besoin du droit de modifier). Chacun l\'ouvre avec son propre compte Claude.</p>'}`}
 function tabs(){const c=counts(),t=S.tab;const T=[['swipe','Swiper','swipe'],['list','Liste','list'],['fin','Finale','cup'],['duo','À deux','duo']];
  $('#tb').style.display=S.started?'':'none';
  $('#tb').innerHTML=T.map(([k,l,i])=>`<button data-tab="${k}" ${t===k?'aria-current="page"':''}>${ic(i)}${k==='list'&&c.yes?`<span class="pill">${c.yes}</span>`:''}${l}</button>`).join('')+`<button data-a="menu">${ic('menu')}Menu</button>`}
@@ -320,7 +326,7 @@ try{document.fonts.ready.then(()=>{if(S&&!UI.stage)fitDeck()})}catch(e){}
 let lock=false;
 function record(n,t,k){const s=ses(),v=cur(),prev=v.votes[n];v.votes[n]=t;const h={n,prev,k};if(k==='swipe')h.r=s.round.n;if(k==='tri'){h.pi=s.tri.i;s.tri.i=s.tri.q.indexOf(n)+1}v.hist.push(h);if(v.hist.length>300)v.hist.shift();
  if(k==='swipe')s.round.cnt++;
- if(S.mode==='duo'&&t!=='n'&&prev!=='y'&&prev!=='h'){const other=s.who==='A'?partnerSets().y:new Set(yesOf(s.V.A));if(other.has(n))setTimeout(()=>toast('C\'est un match : '+n),360)}}
+ if(S.mode==='duo'&&t!=='n'&&prev!=='y'&&prev!=='h'){const other=s.who==='A'?partnerSets().y:new Set(yesOf(s.V.A));if(other.has(n)){if(s.who==='A'&&lastM)lastM.add(n);setTimeout(()=>toast('C\'est un match : '+n),360)}}}
 function undo(){if(lock)return;const s=ses(),v=cur(),h=v.hist.pop();if(!h)return;
  if(h.prev)v.votes[h.n]=h.prev;else delete v.votes[h.n];
  if(h.k==='swipe'&&s.round.n===h.r)s.round.cnt=Math.max(0,s.round.cnt-1);
@@ -441,8 +447,16 @@ function join(pre){sheet(`<h2 class="h1" style="margin-top:4px">J'ai reçu un co
 const APP_URL=/^https?:$/.test(location.protocol)&&!/claude\.ai$|claudeusercontent|claude\.site/.test(location.hostname)?location.origin+location.pathname:'https://claude.ai/artifact/Bghz5xmrjosAwKDPL1v2KM';
 function qr(){const code=S.joined||S.code,url=APP_URL+'#code-'+code;let svg='';try{if(window.qrcode){const g=qrcode(0,'M');g.addData(url);g.make();svg=g.createSvgTag({cellSize:5,margin:0,scalable:true})}}catch(e){}
  sheet(`<h2 class="h1" style="margin-top:4px">QR code</h2><p style="color:var(--t2)">L'autre parent le scanne avec l'appareil photo : Petit Nom s'ouvre avec le code déjà saisi.</p>${svg?`<div class="qr" style="width:220px">${svg}</div>`:'<p class="note">QR indisponible pour le moment.</p>'}<div class="code sm">${code.split('').map(c=>`<span>${esc(c)}</span>`).join('')}</div>`)}
+function qrSvg(url){try{if(window.qrcode){const g=qrcode(0,'M');g.addData(url);g.make();return g.createSvgTag({cellSize:5,margin:0,scalable:true})}}catch(e){}return''}
+/* Après le réglage d'une partie à deux : inviter tout de suite l'autre parent */
+function invite(){const code=S.joined||S.code,svg=qrSvg(APP_URL+'#code-'+code),who=S.partner?esc(S.partner):'l\'autre parent';
+ sheet(`<h2 class="h1" style="margin-top:4px">Invite ${who}</h2><p style="color:var(--t2)">Envoie-lui le lien, ou fais-lui scanner ce QR code. Il suffit de l'ouvrir sur l'autre téléphone${HOSTED?', sans compte à créer':''}. Ensuite, chacun vote de son côté et vos oui communs apparaissent tout seuls.</p>${svg?`<div class="qr" style="width:180px">${svg}</div>`:''}<div class="code sm">${code.split('').map(c=>`<span>${esc(c)}</span>`).join('')}</div><button class="btn" data-a="sharecode">${ic('share',18)} Envoyer le lien</button><button class="btn alt" data-a="close" style="margin-top:10px">Plus tard</button>`,el=>el.onclick=e=>{if(e.target.closest('[data-a=close]'))closeSheet();if(e.target.closest('[data-a=sharecode]'))shareText(`Rejoins-moi sur Petit Nom pour choisir le prénom de notre bébé : ${APP_URL}#code-${code}`,'Lien copié')})}
+/* Ouverture d'un lien d'invitation : un seul écran pour rejoindre */
+function welcome(c){sheet(`<h2 class="h1" style="margin-top:4px">On choisit à deux&nbsp;?</h2><p style="color:var(--t2)">On t'invite à choisir un prénom à deux. Chacun vote de son côté sur son téléphone, et seuls vos oui communs ressortent.</p><div class="code sm">${c.split('').map(x=>`<span>${esc(x)}</span>`).join('')}</div><div class="grp"><div class="fld"><label for="wmoi">Ton prénom</label><input id="wmoi" value="${esc(S.moi)}" placeholder="Facultatif" maxlength="30" autocomplete="given-name"></div></div><button class="btn" data-a="wjoin">Rejoindre la partie</button>`,el=>{
+ el.onclick=e=>{if(!e.target.closest('[data-a=wjoin]'))return;const m=el.querySelector('#wmoi').value.trim().slice(0,30);if(m)S.moi=m;
+  S.joined=c;S.mode='duo';S.started=true;S.tab='swipe';UI.stage=null;poolCache.key='';save();closeSheet();startSync();render();toast('C\'est parti ! Vos prénoms communs arriveront dans Liste')}})}
 function checkHash(){const m=/^#code-([A-Z0-9]{4})$/.exec(location.hash||'');if(!m||!S||!D.length)return;const c=m[1];try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
- if(c===S.code||c===S.joined)return;S.started=true;S.mode='duo';S.tab='duo';save();render();join(c)}
+ if(c===S.code||c===S.joined)return;if(!S.started){S.started=true;save()}UI.stage=null;render();welcome(c)}
 window.addEventListener('hashchange',checkHash);
 
 /* image du gagnant */
@@ -538,7 +552,7 @@ function stageClick(t){const a=t.dataset.a;
  if(a==='resume'){UI.stage=null;render();return true}
  if(a==='sunext'){UI.stage='setup2';render();return true}
  if(a==='suback'){UI.stage=UI.stage==='setup2'?'setup1':'splash';render();return true}
- if(a==='sudone'){UI.stage=null;S.started=true;S.tab='swipe';save();render();if(S.mode==='duo'&&!S.joined)toast("Invite l'autre parent depuis l'onglet À deux");return true}
+ if(a==='sudone'){UI.stage=null;S.started=true;S.tab='swipe';save();render();if(S.mode==='duo'&&!S.joined&&!Object.keys(remote).length)setTimeout(invite,350);return true}
  return false}
 document.addEventListener('click',e=>{const t=e.target.closest('[data-tab],[data-a],[data-vote],[data-seg],[data-su]');if(!t||t.closest('#sh'))return;
  if(UI.stage){if(S||t.dataset.a==='retry')stageClick(t);return}if(!S)return;
@@ -595,10 +609,13 @@ async function dropDuoDoc(){if(!db||!uid)return;try{await db.doc('duo/'+uid).del
 let lastDuo='',duoErr=false;
 async function pushDb(){if(!db||!uid)return;
  try{await db.collection('data/users/'+uid).doc('state-'+S.dev).set({json:JSON.stringify(S),at:S.at})}catch(e){}
- if(S.mode==='duo'){const a=S.sess.duo.V.A,o={code:duoCode(),name:(S.moi||'Parent').slice(0,30),yes:yesOf(a),hearts:heartsOf(a)},k=JSON.stringify(o);
+ if(S.mode==='duo'){const a=S.sess.duo.V.A,o={code:duoCode(),name:(S.moi||'Parent').slice(0,30),yes:yesOf(a),hearts:heartsOf(a),host:!S.joined,filt:JSON.stringify(S.sess.duo.filt)},k=JSON.stringify(o);
   if(k===lastDuo)return;try{await db.doc('duo/'+uid).set(Object.assign(o,{at:Date.now()}));lastDuo=k;if(duoErr){duoErr=false;render()}}catch(e){console.warn('duo',e);if(!duoErr){duoErr=true;render()}}}}
-function startSync(){if(unsub){try{unsub()}catch(e){}unsub=null}remote={};lastDuo='';if(!db||!uid||S.mode!=='duo')return;
- try{unsub=(q=>q.limit?q.limit(8):q)(db.collection('duo').where('code','==',duoCode())).onSnapshot(sn=>{remote={};sn.docs.forEach(d=>{if(d.id!==uid){const o=d.data()||{};const L=a=>Array.isArray(a)?a.filter(n=>typeof n==='string'&&BY[n]):[];remote[d.id]={name:String(o.name||'Partenaire').slice(0,30),yes:L(o.yes),hearts:L(o.hearts)}}});render()},()=>{})}catch(e){}
+let lastM=null;
+function startSync(){if(unsub){try{unsub()}catch(e){}unsub=null}remote={};lastDuo='';lastM=null;if(!db||!uid||S.mode!=='duo')return;
+ try{unsub=(q=>q.limit?q.limit(8):q)(db.collection('duo').where('code','==',duoCode())).onSnapshot(sn=>{remote={};sn.docs.forEach(d=>{if(d.id!==uid){const o=d.data()||{};const L=a=>Array.isArray(a)?a.filter(n=>typeof n==='string'&&BY[n]):[];remote[d.id]={name:String(o.name||'Partenaire').slice(0,30),yes:L(o.yes),hearts:L(o.hearts)};
+   if(S.joined&&o.host&&!S.sess.duo.adopted&&typeof o.filt==='string'){try{const f=JSON.parse(o.filt);if(f&&typeof f==='object'){S.sess.duo.filt=Object.assign(FILT(),f);S.sess.duo.adopted=true;poolCache.key='';save()}}catch(e){}}}});
+  const now=matches();if(lastM){const nw=now.filter(n=>!lastM.has(n));if(nw.length)toast(nw.length===1?'C\'est un match : '+nw[0]:nw.length+' nouveaux prénoms en commun')}lastM=new Set(now);render()},()=>{})}catch(e){}
  pushDb()}
 /* Version hébergée hors de Claude : Firebase (Firestore + connexion anonyme), même interface que la base de l'artifact */
 function fbScript(u){return new Promise((ok,ko)=>{const t=document.createElement('script');t.src=u;t.onload=ok;t.onerror=ko;document.head.appendChild(t)})}
