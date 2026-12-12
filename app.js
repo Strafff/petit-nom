@@ -520,9 +520,9 @@ async function loadPhoto(file){try{if(window.createImageBitmap)return await crea
 async function shareImage(n){const x=BY[n];if(!x)return;try{await loadYears()}catch(e){}
  const text=`${S.mode==='duo'?'Notre':'Mon'} prénom préféré : ${withNom(x.n)}${x.m?', « '+x.m+' »':''}. Choisi avec Petit Nom.`,base='petit-nom-'+norm(x.n).replace(/[^a-z0-9]+/g,'-');
  if(typeof PNPoster==='undefined'){shareText(text,'Texte copié');return}
- let fk='phone',st=PNPoster.STY[S.psty]?S.psty:'ciel',cv=null,url='',tok=0;
+ let fk='phone',st=PNPoster.STY[S.psty]?S.psty:'mobile',cv=null,url='',tok=0;
  const dat=()=>Object.assign(posterData(x),{photo:PPHOTO});
- const STL={ciel:'Ciel',arche:'Arche',fairepart:'Faire-part',moderne:'Moderne'};
+ const STL=PNPoster.STY;
  const render=async el=>{const my=++tok,im=el.querySelector('.shareimg');im.style.opacity=.4;
   el.querySelectorAll('[data-f]').forEach(bt=>bt.setAttribute('aria-pressed',bt.dataset.f===fk));el.querySelectorAll('[data-st]').forEach(bt=>bt.setAttribute('aria-pressed',bt.dataset.st===st));
   el.querySelector('.pph').innerHTML=PPHOTO?`<button class="btn alt" data-a="phadd">Changer la photo</button><button class="btn alt" data-a="phdel">Retirer la photo</button>`:`<button class="btn alt" data-a="phadd" style="grid-column:1/-1">Ajouter une photo du bébé</button>`;
