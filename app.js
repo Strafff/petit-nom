@@ -539,7 +539,7 @@ function vSplash(){
 function spAct(){if(UI.err)return`<p class="sp-msg">Les prénoms n'ont pas pu être chargés.</p><button class="btn" data-a="retry">Réessayer</button>`;
  if(!UI.ready)return`<div class="sp-bar"><i style="width:${UI.pct}%"></i></div><p class="sp-msg">${UI.slow?'Ça prend plus de temps que prévu… vérifie ta connexion.':'Chargement de 10 000 prénoms… '+Math.round(UI.pct)+' %'}</p>`;
  const st='';
- if(S.started){const c=counts();return`${st}<button class="btn" data-a="resume">Reprendre ma partie</button><p class="sp-msg">${c.yes?pl(c.yes,'oui','oui')+' déjà retenus · ':'Partie en cours · '}${S.mode==='duo'?'À deux':'Solo'}</p><button class="btn alt" data-a="newgame" style="margin-top:6px">Commencer une nouvelle partie</button>`}
+ if(S.started){const c=counts();return`${st}<button class="btn" data-a="resume">Reprendre ma partie</button><p class="sp-msg">${c.yes?pl(c.yes,'oui','oui')+' déjà retenus · ':'Partie en cours · '}${S.mode==='duo'?'À deux':'Solo'}</p><button class="btn sp-new" data-a="newgame" style="margin-top:6px">Commencer une nouvelle partie</button>`}
  return`${st}<button class="btn" data-a="setup">Commencer</button>`}
 function spProgress(){const a=$('#spact');if(a)a.innerHTML=spAct();const b=document.querySelector('#intro .in-bar b');if(b)b.style.width=Math.max(6,UI.pct)+'%'}
 function hideIntro(){const el=$('#intro');if(!el||el.dataset.bye)return;el.dataset.bye=1;const rm=matchMedia('(prefers-reduced-motion:reduce)').matches,w=rm?0:Math.max(0,2900-(Date.now()-(window.PN_T0||0)));
