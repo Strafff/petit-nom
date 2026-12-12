@@ -8,7 +8,7 @@ try {
   }
 } catch (e) { /* sans Firebase, le hors-ligne marche quand même */ }
 /* v2.9 : ouverture sans réseau. Réseau d'abord (jamais de vieille version quand on est connecté), copie gardée en cache pour le hors-ligne. */
-const CACHE = 'petit-nom-v2.9';
+const CACHE = 'petit-nom-v3.0';
 const CORE = ['./', 'index.html', 'names.json', 'manifest.webmanifest', 'icons/icon-192.png'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).catch(() => {})); });
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('petit-nom-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
