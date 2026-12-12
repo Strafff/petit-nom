@@ -514,16 +514,15 @@ function vSplash(){
 function spAct(){if(UI.err)return`<p class="sp-msg">Les prénoms n'ont pas pu être chargés.</p><button class="btn" data-a="retry">Réessayer</button>`;
  if(!UI.ready)return`<div class="sp-bar"><i style="width:${UI.pct}%"></i></div><p class="sp-msg">${UI.slow?'Ça prend plus de temps que prévu… vérifie ta connexion.':'Chargement de 10 000 prénoms… '+Math.round(UI.pct)+' %'}</p>`;
  const st='';
- if(S.started){const c=counts();return`${st}<button class="btn" data-a="setup">Commencer</button><p class="sp-msg">${c.yes?pl(c.yes,'oui','oui')+' déjà retenus · ':'Partie en cours · '}${S.mode==='duo'?'À deux':'Solo'}</p>`}
+ if(S.started){const c=counts();return`${st}<button class="btn" data-a="resume">Reprendre ma partie</button><p class="sp-msg">${c.yes?pl(c.yes,'oui','oui')+' déjà retenus · ':'Partie en cours · '}${S.mode==='duo'?'À deux':'Solo'}</p><button class="btn alt" data-a="newgame" style="margin-top:6px">Commencer une nouvelle partie</button>`}
  return`${st}<button class="btn" data-a="setup">Commencer</button>`}
 function spProgress(){const a=$('#spact');if(a)a.innerHTML=spAct();const b=document.querySelector('#intro .in-bar b');if(b)b.style.width=Math.max(6,UI.pct)+'%'}
 function hideIntro(){const el=$('#intro');if(!el||el.dataset.bye)return;el.dataset.bye=1;const rm=matchMedia('(prefers-reduced-motion:reduce)').matches,w=rm?0:Math.max(0,2900-(Date.now()-(window.PN_T0||0)));
  setTimeout(()=>{el.classList.add('leave');setTimeout(()=>{el.classList.add('out');try{if(UI.stage==='splash')render()}catch(e){}setTimeout(()=>el.remove(),650)},rm?0:380)},w)}
 function suHead(n,title,sub){return`<div class="su-top"><button class="rb" data-a="suback" aria-label="Retour">${ic('chev',22)}</button><div class="su-dots"><i class="${n>=1?'on':''}"></i><i class="${n>=2?'on':''}"></i></div><span class="su-step">Étape ${n} sur 2</span></div><h1 class="su-h">${title}</h1><p class="su-sub">${sub}</p>`}
 function vSetup1(){const duo=S.mode==='duo';
- const c=S.started?counts():null;
  return`<div class="setup">${suHead(1,'Comment jouez-vous&nbsp;?','Tu pourras changer plus tard dans les réglages.')}
- ${c?`<div class="su-resume"><button class="btn" data-a="resume">${ic('swipe',20)} Reprendre ma partie</button><p class="sp-msg">${c.yes?pl(c.yes,'oui','oui')+' déjà retenus · ':''}${S.mode==='duo'?'À deux':'Solo'}</p><div class="su-or"><span>ou règle une nouvelle partie</span></div></div>`:''}
+ 
  <div class="opts">
   <button class="opt" data-su="mode" data-v="solo" aria-pressed="${!duo}"><span class="oi" style="background:var(--f-bg);color:var(--f-nm)">${ic('swipe',26)}</span><span><b>Solo</b><small>Je fais ma propre sélection de prénoms.</small></span></button>
   <button class="opt" data-su="mode" data-v="duo" aria-pressed="${duo}"><span class="oi" style="background:var(--m-bg);color:var(--m-nm)">${ic('duo',26)}</span><span><b>À deux</b><small>Chacun vote de son côté. Seuls vos oui communs ressortent.</small></span></button>
@@ -565,11 +564,15 @@ function stageClick(t){const a=t.dataset.a;
   else{const s=ses();if(k==='size')s.round.size=+v;else if(k==='styT')togSty(s.filt,v);else if(k==='sub')togSub(s.filt,v);else if(k==='sty'&&v==='all'){s.filt.sty='all';s.filt.sub=''}else s.filt[k]=v;poolCache.key=''}
   save();const y=$('#mn').scrollTop;renderStage();$('#mn').scrollTop=y;return true}
  if(a==='retry'){UI.err=false;boot();return true}
- if(a==='setup'){UI.stage='setup1';render();return true}
- if(a==='resume'){UI.stage=null;render();return true}
+ if(a==='setup'){UI.newGame=false;UI.stage='setup1';render();return true}
+ if(a==='newgame'){const go=()=>{UI.newGame=true;UI.stage='setup1';render()};const c=counts(),fin=!!ses().fin.pool;
+  if(!c.yes&&!c.hearts&&!fin){go();return true}
+  sheet(`<h2 class="h1" style="margin-top:4px">Nouvelle partie&nbsp;?</h2><p style="color:var(--t2)">Ta partie en cours${c.yes?` (${pl(c.yes,'oui','oui')}${c.hearts?', dont '+pl(c.hearts,'coup de cœur','coups de cœur'):''})`:''} sera effacée, finale comprise. Tu repars de zéro avec de nouveaux réglages.</p><div class="two"><button class="btn alt" data-a="close">Garder ma partie</button><button class="btn" data-a="ok">Nouvelle partie</button></div>`,
+   el=>el.onclick=e=>{if(e.target.closest('[data-a=close]'))closeSheet();if(e.target.closest('[data-a=ok]')){closeSheet();go()}});return true}
+ if(a==='resume'){UI.newGame=false;UI.stage=null;render();return true}
  if(a==='sunext'){UI.stage='setup2';render();return true}
  if(a==='suback'){UI.stage=UI.stage==='setup2'?'setup1':'splash';render();return true}
- if(a==='sudone'){UI.stage=null;S.started=true;S.tab='swipe';save();render();if(S.mode==='duo'&&!S.joined&&!Object.keys(remote).length)setTimeout(invite,350);return true}
+ if(a==='sudone'){if(UI.newGame){const o=ses(),n=newSess();n.filt=o.filt;n.order=o.order;n.round.size=o.round.size;S.sess[S.mode]=n;poolCache.key='';UI.newGame=false;if(S.mode==='duo'){lastDuo='';famSync()}}UI.stage=null;S.started=true;S.tab='swipe';save();render();if(S.mode==='duo'&&!S.joined&&!Object.keys(remote).length)setTimeout(invite,350);return true}
  return false}
 document.addEventListener('click',e=>{const t=e.target.closest('[data-tab],[data-a],[data-vote],[data-seg],[data-su]');if(!t||t.closest('#sh'))return;
  if(UI.stage){if(S||t.dataset.a==='retry')stageClick(t);return}if(!S)return;
