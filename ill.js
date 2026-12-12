@@ -1,0 +1,29 @@
+/* Petit Nom · illustrations « Ciel abricot » (formes plates, décoratives seulement : aria-hidden, sans clic) */
+const ILL=(()=>{
+const CL='M22 58a17 17 0 0 1 1-34 24 24 0 0 1 45-8 19 19 0 0 1 30 14 15 15 0 0 1-4 28z';
+const ST='M12 1c1 6.2 4.8 10 11 11-6.2 1-10 4.8-11 11-1-6.2-4.8-10-11-11 6.2-1 10-4.8 11-11z';
+const HT='M12 21s-8.5-5.2-8.5-11.3A4.8 4.8 0 0 1 12 6.8a4.8 4.8 0 0 1 8.5 2.9C20.5 15.8 12 21 12 21z';
+const MO='M16 2a10 10 0 1 0 7 17A11.5 11.5 0 0 1 16 2z';
+const A='aria-hidden="true" focusable="false"';
+const xe=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const shape=(k,s,f,st='')=>`<svg ${A} class="ill-i" width="${k==='cloud'?s:s}" height="${k==='cloud'?Math.round(s*.6):s}" viewBox="${k==='cloud'?'0 0 100 60':'0 0 24 24'}" style="${st}"><path d="${{cloud:CL,star:ST,heart:HT,moon:MO}[k]}" fill="${f}"/></svg>`;
+/* mobile de berceau : arc, attache, 5 suspensions qui se balancent */
+function mobile(){const items=[[62,120,'cloud'],[132,175,'moon'],[196,105,'heart'],[260,165,'star'],[328,125,'cloud2']];
+ return`<svg ${A} class="mob" viewBox="0 0 390 240" preserveAspectRatio="xMidYMin meet"><path d="M40 18 Q195 -6 350 18" stroke="var(--t3)" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="195" cy="6" r="5" fill="var(--yes)"/>${items.map(([x,len,k])=>{const y0=18-Math.sin((x-40)/310*Math.PI)*12;
+ const f=k==='cloud'?`<path d="${CL}" transform="translate(${x-46} ${len-4}) scale(.92)" fill="var(--m-soft)"/>`:k==='cloud2'?`<path d="${CL}" transform="translate(${x-40} ${len-4}) scale(.8)" fill="var(--f-soft)"/>`:k==='moon'?`<path d="${MO}" transform="translate(${x-30} ${len-2}) scale(2.5)" fill="var(--star)"/>`:k==='heart'?`<path d="${HT}" transform="translate(${x-30} ${len-4}) scale(2.5)" fill="var(--love)"/>`:`<path d="${ST}" transform="translate(${x-26} ${len-2}) scale(2.2)" fill="var(--yes)"/>`;
+ return`<g class="sw" style="transform-box:view-box;transform-origin:${x}px ${y0}px"><line x1="${x}" y1="${y0}" x2="${x}" y2="${len}" stroke="var(--t3)" stroke-width="1.2"/>${f}</g>`}).join('')}</svg>`}
+/* bilan de manche : nuage, médaille, éclats */
+const medal=()=>`<svg ${A} class="ill-b" width="220" height="150" viewBox="0 0 220 150"><path d="${CL}" transform="translate(20 42) scale(1.8)" fill="var(--cloud)"/><circle cx="110" cy="70" r="38" fill="var(--yes)"/><path d="${ST}" transform="translate(92 52) scale(1.5)" fill="var(--star)"/><path d="${ST}" transform="translate(28 10) scale(.8)" fill="var(--star)"/><path d="${ST}" transform="translate(176 22) scale(.6)" fill="var(--love)"/><path d="${HT}" transform="translate(178 96) scale(.8)" fill="var(--f-deep)"/><circle cx="40" cy="120" r="3" fill="var(--m-deep)"/></svg>`;
+/* liste vide / plus rien à voir : nuage endormi, lune, z z, cœur */
+const sleep=()=>`<svg ${A} class="ill-b" width="260" height="190" viewBox="0 0 260 190"><path d="${CL}" transform="translate(30 70) scale(2)" fill="var(--m-soft)"/><path d="${MO}" transform="translate(150 18) scale(3.2)" fill="var(--moon)"/><path d="M178 52q4 3 8 0" stroke="var(--ink)" stroke-width="2" fill="none" stroke-linecap="round"/><path d="${ST}" transform="translate(40 18) scale(.8)" fill="var(--star)"/><path d="${ST}" transform="translate(226 100) scale(.6)" fill="var(--yes)"/><text x="88" y="40" font-family="Nunito,ui-rounded,sans-serif" font-weight="900" font-size="16" fill="var(--t3)">z</text><text x="100" y="26" font-family="Nunito,ui-rounded,sans-serif" font-weight="900" font-size="12" fill="var(--t3)">z</text><path d="${HT}" transform="translate(98 104) scale(1.6)" fill="var(--f-soft)"/></svg>`;
+/* petit nuage + étoile (en-tête de liste) */
+const listHead=()=>`<span class="ill-lh" aria-hidden="true">${shape('cloud',90,'var(--m-soft)','opacity:.9')}${shape('star',16,'var(--star)','position:absolute;right:0;top:2px')}</span>`;
+/* coin de carte (gagnant) */
+const deco=()=>`<svg ${A} class="deco" width="86" height="64" viewBox="0 0 86 64"><path d="${CL}" transform="translate(18 14) scale(.66)" fill="var(--cloud)"/><path d="${ST}" transform="translate(4 2) scale(.62)" fill="var(--star)"/></svg>`;
+/* bulle « ou » en finale */
+const ou=()=>`<span class="ou"><svg ${A} viewBox="0 0 100 60" width="66" height="46"><path d="${CL}" fill="var(--surface)"/></svg><span>ou</span></span>`;
+/* ruban du gagnant */
+const ribbon=t=>`<div class="ribbon"><svg width="250" height="56" viewBox="0 0 250 56" role="img" aria-label="${xe(t)}"><path d="M8 18h30l-8 12 8 12H8l8-12z" fill="var(--yes-dk)"/><path d="M242 18h-30l8 12-8 12h30l-8-12z" fill="var(--yes-dk)"/><rect x="28" y="8" width="194" height="34" rx="6" fill="var(--yes)"/><text x="125" y="31" text-anchor="middle" font-family="Nunito,ui-rounded,sans-serif" font-weight="900" font-size="16" fill="var(--yes-ink)">${xe(t)}</text></svg></div>`;
+/* À deux : deux nuages portant les prénoms, lien pointillé, cœur */
+const duo=(a,b)=>`<svg class="ill-duo" width="100%" viewBox="0 0 350 120" role="img" aria-label="${xe(a)} et ${xe(b)}"><path d="${CL}" transform="translate(6 34) scale(1.15)" fill="var(--f-soft)"/><path d="${CL}" transform="translate(232 34) scale(1.15)" fill="var(--m-soft)"/><path d="M118 72 Q175 20 232 72" stroke="var(--t3)" stroke-width="2" stroke-dasharray="2 7" stroke-linecap="round" fill="none"/><circle cx="175" cy="50" r="26" fill="var(--yes)"/><path d="${HT}" transform="translate(163 38)" fill="var(--yes-ink)"/><text x="64" y="80" text-anchor="middle" font-family="Nunito,ui-rounded,sans-serif" font-weight="900" font-size="17" fill="var(--f-deep)">${xe(a.slice(0,12))}</text><text x="290" y="80" text-anchor="middle" font-family="Nunito,ui-rounded,sans-serif" font-weight="900" font-size="17" fill="var(--m-deep)">${xe(b.slice(0,12))}</text></svg>`;
+return{CL,ST,HT,MO,shape,mobile,medal,sleep,listHead,deco,ou,ribbon,duo}})();
