@@ -208,7 +208,7 @@ function optList(attr,id,opts,f){normF(f);
   return`<button ${attr}="${id}" data-v="${esc(k)}" role="radio" aria-checked="${f[id]===k}" aria-pressed="${f[id]===k}"><i aria-hidden="true"></i><span class="ot"><b>${t}</b><small>${d}</small>${ex.length?`<em>${ex.map(esc).join(', ')}…</em>`:''}</span><span class="oc">${fmt(m.length)}</span></button>`}).join('')}</div>`}
 function seg(id,opts,val){return`<div class="seg" role="group">${opts.map(([v,l])=>`<button data-seg="${id}" data-v="${v}" aria-pressed="${v===val}">${l}</button>`).join('')}</div>`}
 const av=x=>`<span class="av ${x.s}" aria-hidden="true">${esc(x.n[0])}</span>`;
-function row(n,o={}){const x=BY[n],st=cur().votes[n];return`<div class="li" data-row="${esc(n)}">${o.del?`<button class="del" data-a="remove" data-n="${esc(n)}" aria-label="Retirer ${esc(n)}">Retirer</button>`:''}<div class="in">
+function row(n,o={}){const x=BY[n],st=cur().votes[n];return`<div class="li" data-row="${esc(n)}">${o.del?`<button class="del" data-a="remove" data-n="${esc(n)}" aria-label="Supprimer ${esc(n)}" tabindex="-1">${ic('no',18)}<span>Supprimer</span></button>`:''}<div class="in">
  ${av(x)}<button class="tx" data-a="fiche" data-n="${esc(n)}"><div class="n">${esc(n)}</div><div class="d">${esc(o.d||x.m||peakLabel(x))}</div></button>
  ${o.star!==false?`<button class="star ${st==='h'?'on':''}" data-a="star" data-n="${esc(n)}" aria-label="${st==='h'?'Retirer le coup de cœur de '+esc(n):'Coup de cœur pour '+esc(n)}" aria-pressed="${st==='h'}">${st==='h'?icf('heart',22):ic('heart',22)}</button>`:''}</div></div>`}
 function pic(k){return k==='medal'?ILL.medal():ILL.sleep()}
@@ -253,7 +253,7 @@ function vList(){const v=cur(),c=counts();let lt=S.lt;if(lt==='m'&&S.mode!=='duo
  if(q.trim()){const k=norm(q.trim());const r=D.filter(x=>x.k.includes(k)||(x.m&&norm(x.m).includes(k))||(x.o&&norm(x.o).includes(k)));
   r.sort((a,b)=>(b.k.startsWith(k))-(a.k.startsWith(k))||(a.rk||1e6)-(b.rk||1e6));
   h+=`<div class="gl">${pl(r.length,'résultat')}</div>`+(r.length?`<div class="grp">${r.slice(0,qMax).map(x=>row(x.n,{d:(x.m||peakLabel(x))+' · '+({y:'oui',h:'coup de cœur',n:'non'}[v.votes[x.n]]||'pas encore vu')})).join('')}</div>${r.length>qMax?`<button class="more" data-a="qmore">Voir ${Math.min(40,r.length-qMax)} de plus</button>`:''}`:`<p class="note">Aucun prénom ne contient « ${esc(q)} ».</p>`);return h}
- h+=seg('lt',opts,lt);if(lt!=='m'&&yesOf(v).length)h+=`<p class="note lhelp">Glisse une ligne vers la gauche pour la retirer. Touche le cœur pour l'envoyer en finale.</p>`;/* v2.9 : l'aide en haut, plus jamais cachée sous le bouton de la finale */
+ h+=seg('lt',opts,lt);if(lt!=='m'&&yesOf(v).length)h+=`<p class="note lhelp">Glisse une ligne vers la gauche pour faire apparaître « Supprimer ». Touche le cœur pour l'envoyer en finale.</p>`;/* v2.9 : l'aide en haut, plus jamais cachée sous le bouton de la finale */
  const hearts=heartsOf(v),others=yesOf(v).filter(n=>v.votes[n]!=='h');
  const grp=(t,arr,o)=>arr.length?`<div class="gl">${t}</div><div class="grp">${arr.map(n=>row(n,o)).join('')}</div>`:'';
  if(lt==='m'){const m=matches();h+=m.length?grp('Vos oui communs',m,{star:false}):`<p class="note">Aucun prénom commun pour l'instant. Les matchs apparaissent dès que ${esc(pname())} a voté.</p>`}
@@ -379,7 +379,10 @@ function vote(t){const dk=deck();if(lock||!dk.length)return;const s=ses();if(!s.
  const n=dk[0].n,el=$('#top');enterNext=true;if(el){el.style.transform='';{const g=document.querySelector('.deck .ghost');if(g){g.style.transition='';g.style.transform='none';g.style.opacity='1'}}el.classList.add(t==='n'?'go-l':t==='h'?'go-u':'go-r')}
  setTimeout(()=>{if(s.tri)record(n,t==='y'?(cur().votes[n]==='h'?'h':'y'):t,'tri');else if(!cur().votes[n])record(n,t,'swipe');save();lock=false;render()},matchMedia('(prefers-reduced-motion:reduce)').matches?0:320)}
 function setVote(n,t){const v=cur();if(v.votes[n]===t)return;record(n,t,'edit');save();render()}
-function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2000)}
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.remove('act');e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2000)}
+/* Message avec un bouton (ex. Annuler), affiché un peu plus longtemps */
+function toastAct(t,label,fn){const e=$('#toast');e.innerHTML=`<span>${esc(t)}</span><button type="button">${esc(label)}</button>`;e.classList.add('on','act');
+ e.querySelector('button').onclick=()=>{e.classList.remove('on','act');clearTimeout(e._t);fn()};clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on','act'),4500)}
 async function copy(t,msg){try{await navigator.clipboard.writeText(t);toast(msg)}catch(e){toast('Copie impossible : '+t)}}
 async function shareText(t,msg){try{if(navigator.share){await navigator.share({text:t});return}}catch(e){if(e&&e.name==='AbortError')return}copy(t,msg)}
 
@@ -628,7 +631,8 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-tab],[data
  else if(a==='fiche')fiche(n);else if(a==='search')searchSheet();else if(a==='filters')filters();else if(a==='settings')settings();else if(a==='menu'){closeSheet();UI.stage='splash';render()}else if(a==='theme'){S.theme=isDark()?'light':'dark';save();render()}
  else if(a==='undo')undo();
  else if(a==='star'){const v=cur();setVote(n,v.votes[n]==='h'?'y':'h')}
- else if(a==='remove'){setVote(n,'n');toast(n+' retiré · Annuler sur Swiper pour le remettre')}
+ else if(a==='remove'){const prev=cur().votes[n],li=t.closest('.li');const done=()=>{setVote(n,'n');toastAct(n+' supprimé','Annuler',()=>{setVote(n,prev||'y')})};
+  if(li&&!matchMedia('(prefers-reduced-motion:reduce)').matches){li.style.height=li.offsetHeight+'px';li.classList.add('gone');requestAnimationFrame(()=>{li.style.height='0px'});setTimeout(done,260)}else done()}
  else if(a==='qmore'){qMax+=40;render()}
  else if(a==='nextround'){const s=ses();s.round={n:s.round.n+1,size:s.round.size,cnt:0};save();render()}
  else if(a==='tri'){const s=ses(),v=cur();s.tri={q:yesOf(v).sort((x,y)=>(v.votes[x]==='h')-(v.votes[y]==='h')),i:0};S.tab='swipe';save();render()}
@@ -666,11 +670,20 @@ function bindDrag(){const el=$('#top');if(el){let x0=null,y0=0,dx=0,dy=0,t0=0,ca
   if(e&&e.type==='pointercancel'&&Math.abs(dx)<lim&&dy>-lim){el.style.transform='';ghost(null);return}
   if(dx>lim)vote('y');else if(dx<-lim)vote('n');else if(dy<-(fast?55:110)&&Math.abs(dx)<90)vote('h');else{el.style.transform='';ghost(null)}};
  el.onpointerup=end;el.onpointercancel=end}
- document.querySelectorAll('.li .del').forEach(d=>{const inn=d.nextElementSibling;let x0=null,dx=0,base=0;
-  inn.onpointerdown=e=>{x0=e.clientX;base=inn._o||0;dx=0;inn.style.transition='none'};
-  inn.onpointermove=e=>{if(x0===null)return;dx=e.clientX-x0;if(Math.abs(dx)>8){inn.setPointerCapture(e.pointerId);inn.style.transform=`translateX(${Math.min(0,Math.max(-120,base+dx))}px)`}};
-  inn.onpointerup=inn.onpointercancel=()=>{if(x0===null)return;x0=null;inn.style.transition='';inn._o=base+dx<-50?-96:0;inn.style.transform=`translateX(${inn._o}px)`;d.tabIndex=inn._o?0:-1;if(Math.abs(dx)>8){inn._block=true;setTimeout(()=>inn._block=false,50)}};
-  inn.addEventListener('click',e=>{if(inn._block){e.stopPropagation();e.preventDefault()}},true)})}
+ /* Liste : glisser une ligne vers la gauche fait apparaître « Supprimer » (comme Mail sur iPhone). Toucher ailleurs referme. */
+ const W=96,closeAll=ex=>document.querySelectorAll('.li .in.open').forEach(o=>{if(o!==ex){o.classList.remove('open');o.style.transform='';o._o=0;const d=o.previousElementSibling;if(d)d.tabIndex=-1}});
+ document.querySelectorAll('.li .del').forEach(d=>{const inn=d.nextElementSibling;let x0=null,y0=0,dx=0,base=0,dir=0;
+  const start=(x,y)=>{x0=x;y0=y;dx=0;dir=0;base=inn._o||0;inn.style.transition='none'};
+  const move=(x,y,e)=>{if(x0===null)return;const ddx=x-x0,ddy=y-y0;if(!dir){if(Math.abs(ddx)<8&&Math.abs(ddy)<8)return;dir=Math.abs(ddx)>Math.abs(ddy)?1:2;if(dir===1)closeAll(inn)}
+   if(dir!==1)return;if(e&&e.cancelable)e.preventDefault();dx=ddx;const v=base+dx;inn.style.transform=`translateX(${v>0?v/4:Math.max(-W-40,v)}px)`};
+  const end=()=>{if(x0===null)return;x0=null;inn.style.transition='';if(dir!==1){inn.style.transform=inn._o?`translateX(${inn._o}px)`:'';return}
+   const open=base+dx<-W/2;inn._o=open?-W:0;inn.classList.toggle('open',open);inn.style.transform=open?`translateX(${-W}px)`:'';d.tabIndex=open?0:-1;inn._block=true;setTimeout(()=>inn._block=false,60)};
+  inn.addEventListener('touchstart',e=>{const t=e.touches[0];start(t.clientX,t.clientY)},{passive:true});
+  inn.addEventListener('touchmove',e=>{const t=e.touches[0];move(t.clientX,t.clientY,e)},{passive:false});
+  inn.addEventListener('touchend',end);inn.addEventListener('touchcancel',end);
+  inn.addEventListener('mousedown',e=>{start(e.clientX,e.clientY);const mm=ev=>move(ev.clientX,ev.clientY,ev),mu=()=>{end();removeEventListener('mousemove',mm);removeEventListener('mouseup',mu)};addEventListener('mousemove',mm);addEventListener('mouseup',mu)});
+  inn.addEventListener('click',e=>{if(inn._block){e.stopPropagation();e.preventDefault();return}if(inn._o){e.stopPropagation();e.preventDefault();closeAll()}},true)});
+ if(!document._liClose){document._liClose=1;document.addEventListener('touchstart',e=>{if(!e.target.closest('.li .in.open,.li .del'))closeAll()},{passive:true});document.addEventListener('mousedown',e=>{if(!e.target.closest('.li .in.open,.li .del'))closeAll()})}}
 
 /* ---------- synchro (db) : un document par compte, duo/{uid} (règles : chacun n'écrit que le sien) ---------- */
 const duoCode=()=>S.joined||S.code;
