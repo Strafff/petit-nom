@@ -10,6 +10,21 @@ service cloud.firestore {
         && request.resource.size() < 200000;
       allow delete: if request.auth != null && request.auth.uid == u;
     }
+    // Vote de la famille : les parents créent un vote, les proches (connexion anonyme) votent une fois chacun.
+    match /famille/{id} {
+      allow get: if request.auth != null;
+      allow create: if request.auth != null && request.resource.data.owner == request.auth.uid
+        && request.resource.data.keys().hasOnly(['owner', 'names', 'who', 'at'])
+        && request.resource.data.names is list && request.resource.data.names.size() <= 8;
+      allow update, delete: if request.auth != null && resource.data.owner == request.auth.uid;
+      match /v/{u} {
+        allow read: if request.auth != null;
+        allow create, update: if request.auth != null && request.auth.uid == u
+          && request.resource.data.keys().hasOnly(['pick', 'name', 'at'])
+          && request.resource.data.pick is string && request.resource.data.pick.size() <= 60;
+        allow delete: if request.auth != null && request.auth.uid == u;
+      }
+    }
     // Sauvegarde de la partie : privée à chaque téléphone.
     match /data/users/{u}/{doc} {
       allow read, write: if request.auth != null && request.auth.uid == u;

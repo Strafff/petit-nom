@@ -282,7 +282,7 @@ function vFin(){const s=ses(),f=s.fin;
    <div class="nm" style="${nmStyle(x.n,84)}">${esc(x.n)}</div><div class="sens">${x.m?'« '+esc(x.m)+' »':esc(peakLabel(x))}</div><div class="rule">${esc(withNom(x.n))}</div></div></div></div>
    <div class="two"><button class="btn alt" data-a="shareimg" data-n="${esc(x.n)}">${ic('share',18)} Partager</button><button class="btn" data-a="choose" data-n="${esc(x.n)}">${chosen?'Choisi':'Choisir '+esc(x.n)}</button></div>
    <div class="gl">Classement</div><div class="grp">${rank.map((n,i)=>`<div class="li"><div class="in"><span class="rk">${i+1}</span>${av(BY[n])}<div class="tx"><div class="n">${esc(n)}</div><div class="d">${i===0?'Gagnant · ':''}${pl(r.st[n].w,'victoire')} sur ${pl(r.st[n].d,'duel')}</div></div>${i?'':`<span class="star on" aria-hidden="true">${ILL.shape('star',22,'var(--star)')}</span>`}</div></div>`).join('')}</div>
-   <div class="links"><button data-a="finundo" ${r.played.length?'':'disabled'}>Duel précédent</button><button data-a="finreset">Rejouer la finale</button></div>`}
+   ${famUI(rank)}<div class="links"><button data-a="finundo" ${r.played.length?'':'disabled'}>Duel précédent</button><button data-a="finreset">Rejouer la finale</button></div>`}
  const i=r.played.length;const[a,b]=r.cur.map(n=>BY[n]);const dk=r.cur.join('|'),fresh=dk!==finKey,prev=finKey.split('|');finKey=dk;
  const ac=(x,k)=>!fresh?'':prev.includes(x.n)?' f-stay':' f-in'+k;
  return`<h1 class="h1">La finale</h1><div class="segs">${Array.from({length:r.total},(_,k)=>`<i class="${k<=i?'on':''}"></i>`).join('')}</div>
@@ -469,7 +469,8 @@ function invite(){const code=S.joined||S.code,svg=qrSvg(APP_URL+'#code-'+code),w
 function welcome(c){sheet(`<h2 class="h1" style="margin-top:4px">On choisit à deux&nbsp;?</h2><p style="color:var(--t2)">On t'invite à choisir un prénom à deux. Chacun vote de son côté sur son téléphone, et seuls vos oui communs ressortent.</p><div class="code sm">${c.split('').map(x=>`<span>${esc(x)}</span>`).join('')}</div><div class="grp"><div class="fld"><label for="wmoi">Ton prénom</label><input id="wmoi" value="${esc(S.moi)}" placeholder="Facultatif" maxlength="30" autocomplete="given-name"></div></div><button class="btn" data-a="wjoin">Rejoindre la partie</button>`,el=>{
  el.onclick=e=>{if(!e.target.closest('[data-a=wjoin]'))return;const m=el.querySelector('#wmoi').value.trim().slice(0,30);if(m)S.moi=m;
   S.joined=c;S.mode='duo';S.started=true;S.tab='swipe';UI.stage=null;poolCache.key='';save();closeSheet();startSync();render();toast('C\'est parti ! Vos prénoms communs arriveront dans Liste')}})}
-function checkHash(){const m=/^#code-([A-Z0-9]{4})$/.exec(location.hash||'');if(!m||!S||!D.length)return;const c=m[1];try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
+function checkHash(){const fv=/^#vote-([A-Z0-9]{8})$/.exec(location.hash||'');if(fv&&S&&D.length){try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}UI.stage=null;render();famVote(fv[1]);return}
+ const m=/^#code-([A-Z0-9]{4})$/.exec(location.hash||'');if(!m||!S||!D.length)return;const c=m[1];try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
  if(c===S.code||c===S.joined)return;if(!S.started){S.started=true;save()}UI.stage=null;render();welcome(c)}
 window.addEventListener('hashchange',checkHash);
 
@@ -594,6 +595,8 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-tab],[data
  else if(a==='duoon'){S.mode='duo';poolCache.key='';save();startSync();render()}
  else if(a==='duooff'){S.mode='solo';poolCache.key='';save();render()}
  else if(a==='sharecode'){const c=S.joined||S.code;shareText(invText(c),'Lien copié')}
+ else if(a==='famnew'){const r=runFin();if(r.done&&r.champ){const rank=[r.champ,...r.p.filter(n=>n!==r.champ).sort((x,y)=>r.st[y].w-r.st[x].w||r.st[y].d-r.st[x].d)];famNew(rank)}}
+ else if(a==='famsend')famInvite();
  else if(a==='copylink'){copy(invText(S.joined||S.code),'Lien copié')}
  else if(a==='qr')qr();else if(a==='join')join()});
 document.addEventListener('input',e=>{const t=e.target;if(t.closest('#sh')||!S)return;
@@ -624,13 +627,16 @@ async function dropDuoDoc(){if(!db||!uid)return;try{await db.doc('duo/'+uid).del
 let lastDuo='',duoErr=false;
 async function pushDb(){if(!db||!uid)return;
  try{await db.collection('data/users/'+uid).doc('state-'+S.dev).set({json:JSON.stringify(S),at:S.at})}catch(e){}
- if(S.mode==='duo'){const a=S.sess.duo.V.A,o={code:duoCode(),name:(S.moi||'Parent').slice(0,30),yes:yesOf(a),hearts:heartsOf(a),host:!S.joined,filt:JSON.stringify(S.sess.duo.filt)},k=JSON.stringify(o);
+ if(S.mode==='duo'){const a=S.sess.duo.V.A,o={code:duoCode(),name:(S.moi||'Parent').slice(0,30),yes:yesOf(a),hearts:heartsOf(a),host:!S.joined,filt:JSON.stringify(S.sess.duo.filt),fam:S.sess.duo.fin.fam||''},k=JSON.stringify(o);
   if(k===lastDuo)return;try{await db.doc('duo/'+uid).set(Object.assign(o,{at:Date.now()}));lastDuo=k;if(duoErr){duoErr=false;render()}}catch(e){console.warn('duo',e);if(!duoErr){duoErr=true;render()}}}}
 let lastM=null;
-function startSync(){if(unsub){try{unsub()}catch(e){}unsub=null}remote={};lastDuo='';lastM=null;if(!db||!uid||S.mode!=='duo')return;
+function startSync(){if(unsub){try{unsub()}catch(e){}unsub=null}remote={};lastDuo='';lastM=null;famSync();if(!db||!uid||S.mode!=='duo')return;
  try{unsub=(q=>q.limit?q.limit(8):q)(db.collection('duo').where('code','==',duoCode())).onSnapshot(sn=>{remote={};sn.docs.forEach(d=>{if(d.id!==uid){const o=d.data()||{};const L=a=>Array.isArray(a)?a.filter(n=>typeof n==='string'&&BY[n]):[];remote[d.id]={name:String(o.name||'Partenaire').slice(0,30),yes:L(o.yes),hearts:L(o.hearts)};
    if(S.joined&&o.host&&!S.sess.duo.adopted&&typeof o.filt==='string'){try{const f=JSON.parse(o.filt);if(f&&typeof f==='object'){S.sess.duo.filt=Object.assign(FILT(),f);S.sess.duo.adopted=true;poolCache.key='';save()}}catch(e){}}}});
-  const now=matches();if(lastM){const nw=now.filter(n=>!lastM.has(n));if(nw.length)toast(nw.length===1?'C\'est un match : '+nw[0]:nw.length+' nouveaux prénoms en commun')}lastM=new Set(now);render()},()=>{})}catch(e){}
+  const now=matches();if(!lastM){const seen=new Set(S.seenM||[]),nw=now.filter(n=>!seen.has(n));if(S.seenM&&nw.length)setTimeout(()=>toast(nw.length===1?'Pendant ton absence, un nouveau match : '+nw[0]:'Pendant ton absence, '+nw.length+' nouveaux matchs : '+nw.slice(0,3).join(', ')+(nw.length>3?'…':'')),900)}
+  if(lastM){const nw=now.filter(n=>!lastM.has(n));if(nw.length)toast(nw.length===1?'C\'est un match : '+nw[0]:nw.length+' nouveaux prénoms en commun')}lastM=new Set(now);if(remote&&Object.keys(remote).length){S.seenM=now;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}try{navigator.setAppBadge&&(now.length?navigator.setAppBadge(now.length):navigator.clearAppBadge())}catch(e){}
+  {for(const d of sn.docs){const o=d.data()||{};if(d.id!==uid&&typeof o.fam==='string'&&/^[A-Z0-9]{8}$/.test(o.fam)&&!S.sess.duo.fin.fam){S.sess.duo.fin.fam=o.fam;save();famSync()}}}
+  render()},()=>{})}catch(e){}
  pushDb()}
 /* Version hébergée hors de Claude : Firebase (Firestore + connexion anonyme), même interface que la base de l'artifact */
 function fbScript(u){return new Promise((ok,ko)=>{const t=document.createElement('script');t.src=u;t.onload=ok;t.onerror=ko;document.head.appendChild(t)})}
@@ -639,12 +645,50 @@ async function fbConnect(){const V='https://www.gstatic.com/firebasejs/10.14.1/'
  const app=firebase.apps.length?firebase.app():firebase.initializeApp(window.PN_FB);const auth=app.auth();
  const user=auth.currentUser||await new Promise((ok,ko)=>{const off=auth.onAuthStateChanged(u=>{if(u){off();ok(u)}});auth.signInAnonymously().catch(ko)});
  return{db:app.firestore(),uid:user.uid}}
+/* ---------- vote de la famille : les proches départagent les finalistes par un lien, sans compte ----------
+   famille/{id} = {owner, names, who, at} ; famille/{id}/v/{uid} = {pick, name, at} */
+let dbOk;const dbReady=new Promise(r=>dbOk=r);
+let famUnsub=null,famV={},famDoc=null;
+const famId=()=>ses().fin.fam||'';
+function famSync(){if(famUnsub){try{famUnsub()}catch(e){}famUnsub=null}famV={};famDoc=null;const id=famId();if(!db||!id)return;
+ db.doc('famille/'+id).get().then(sn=>{famDoc=sn.exists?sn.data():null;render()}).catch(()=>{});
+ try{famUnsub=db.collection('famille/'+id+'/v').onSnapshot(sn=>{const before=Object.keys(famV).length;famV={};sn.docs.forEach(d=>{const o=d.data()||{};if(typeof o.pick==='string')famV[d.id]={pick:o.pick,name:String(o.name||'').slice(0,30)}});
+  const n=Object.keys(famV).length;if(before&&n>before)toast('Nouveau vote de la famille');render()},()=>{})}catch(e){}}
+function famCount(names){const c={};names.forEach(n=>c[n]=0);Object.values(famV).forEach(v=>{if(v.pick in c)c[v.pick]++});return c}
+const famBars=(names,c,tot)=>`<div class="fam-bars">${names.slice().sort((a,b)=>c[b]-c[a]).map(n=>`<div class="fam-row"><span class="n">${esc(n)}</span><span class="v">${c[n]}</span><div class="bar"><i style="width:${tot?c[n]/tot*100:0}%"></i></div></div>`).join('')}</div>`;
+const famText=id=>`Aide-nous à choisir le prénom de notre bébé ! Vote pour ton préféré sur Petit Nom : ${APP_URL}#vote-${id}`;
+function famUI(rank){if(!db)return'';const id=famId();
+ if(!id)return`<div class="gl">Vote de la famille</div><div class="fam"><p>Vous hésitez encore&nbsp;? Envoyez vos ${Math.min(4,rank.length)} finalistes à vos proches. Ils votent sans compte, et vous voyez leurs choix ici.</p><button class="btn" data-a="famnew">${ic('duo',20)} Faire voter la famille</button></div>`;
+ const names=(famDoc&&Array.isArray(famDoc.names)?famDoc.names:rank.slice(0,4)).filter(n=>BY[n]),c=famCount(names),tot=Object.keys(famV).length,who=Object.values(famV).map(v=>v.name).filter(Boolean);
+ return`<div class="gl">Vote de la famille</div><div class="fam"><p><b>${tot?pl(tot,'vote','votes'):'Aucun vote pour l\'instant'}</b>${who.length?' · '+esc(who.slice(0,6).join(', '))+(who.length>6?'…':''):''}</p>${famBars(names,c,tot)}
+ <button class="btn alt" data-a="famsend">${ic('share',18)} Envoyer le lien à la famille</button></div>`}
+async function famNew(rank){if(!db||!uid)return;const id=rid(8),names=rank.slice(0,4);
+ try{await db.doc('famille/'+id).set({owner:uid,names,who:S.mode==='duo'?[meName(),pname()].join(' et '):(S.moi||''),at:Date.now()})}catch(e){console.warn('famille',e);toast('Impossible de créer le vote pour le moment');return}
+ ses().fin.fam=id;lastDuo='';save();famSync();famInvite()}
+function famInvite(){const id=famId();if(!id)return;const svg=qrSvg(APP_URL+'#vote-'+id);
+ sheet(`<h2 class="h1" style="margin-top:4px">Faites voter la famille</h2><p style="color:var(--t2)">Envoie ce lien à tes proches, par WhatsApp ou par message. Ils choisissent leur préféré parmi vos finalistes, sans rien installer ni créer de compte.</p>${svg?`<div class="qr" style="width:170px">${svg}</div>`:''}<button class="btn" data-a="famshare">${ic('share',18)} Envoyer le lien</button><div class="two" style="margin-top:10px"><a class="btn alt" href="https://wa.me/?text=${encodeURIComponent(famText(id))}" target="_blank" rel="noopener">WhatsApp</a><button class="btn alt" data-a="famcopy">Copier le lien</button></div>`,
+ el=>el.onclick=e=>{if(e.target.closest('[data-a=famshare]'))shareText(famText(id),'Lien copié');if(e.target.closest('[data-a=famcopy]'))copy(famText(id),'Lien copié')})}
+/* Ouverture d'un lien #vote- : l'écran de vote d'un proche */
+async function famVote(id){sheet(`<h2 class="h1" style="margin-top:4px">Un instant…</h2><p style="color:var(--t2)">On prépare le vote.</p>`);
+ const ok=await dbReady;let d=null;if(ok){try{const sn=await db.doc('famille/'+id).get();d=sn.exists?sn.data():null}catch(e){}}
+ if(!d||!Array.isArray(d.names)){sheet(`<h2 class="h1" style="margin-top:4px">Vote introuvable</h2><p style="color:var(--t2)">Ce lien ne marche pas ou plus. Demande aux parents de te le renvoyer.</p>`);return}
+ const names=d.names.filter(n=>BY[n]),who=String(d.who||'').slice(0,60);let mine=null;try{const v=await db.doc('famille/'+id+'/v/'+uid).get();if(v.exists)mine=v.data()}catch(e){}
+ let pick=mine&&mine.pick||'';
+ const body=()=>`<h2 class="h1" style="margin-top:4px">Quel prénom préfères-tu&nbsp;?</h2><p style="color:var(--t2)">${who?esc(who)+(/ et /.test(who)?' hésitent':' hésite'):'Les parents hésitent'} entre ces ${names.length} prénoms. Touche ton préféré.</p>
+  <div class="fam-pick">${names.map(n=>{const x=BY[n];return`<button class="card ${x.s}${pick===n?' on':''}" data-fp="${esc(n)}"><span class="badge">${sexLabel(x)}</span><span class="nm">${esc(n)}</span><span class="sens">${x.m?'« '+esc(x.m)+' »':''}</span></button>`}).join('')}</div>
+  <div class="grp"><div class="fld"><label for="fvn">Ton prénom</label><input id="fvn" value="${esc(mine&&mine.name||S.moi||'')}" placeholder="Pour que les parents sachent" maxlength="30"></div></div>
+  <button class="btn" data-a="fvsend" ${pick?'':'disabled'}>${mine?'Changer mon vote':'Envoyer mon vote'}</button>`;
+ const done=()=>{sheet(`<h2 class="h1" style="margin-top:4px">Merci&nbsp;!</h2><p style="color:var(--t2)">Ton vote pour <b>${esc(pick)}</b> est envoyé aux parents. Tu peux le changer en rouvrant ce lien.</p><div id="fvres"></div><p class="note">Petit Nom aide les futurs parents à choisir un prénom, seuls ou à deux.</p>`);
+  try{const off=db.collection('famille/'+id+'/v').onSnapshot(sn=>{const el=$('#fvres');if(!el){off();return}const c={};names.forEach(n=>c[n]=0);sn.docs.forEach(x=>{const p=(x.data()||{}).pick;if(p in c)c[p]++});el.innerHTML=`<div class="gl">Les votes jusqu'ici</div>`+famBars(names,c,sn.docs.length)},()=>{})}catch(e){}};
+ sheet(body(),el=>el.onclick=async e=>{const b=e.target.closest('[data-fp]');if(b){pick=b.dataset.fp;const nm=el.querySelector('#fvn').value;el.innerHTML=body();el.querySelector('#fvn').value=nm;return}
+  if(e.target.closest('[data-a=fvsend]')&&pick){const nm=el.querySelector('#fvn').value.trim().slice(0,30);if(nm&&!S.moi){S.moi=nm;save()}
+   try{await db.doc('famille/'+id+'/v/'+uid).set({pick,name:nm,at:Date.now()});done()}catch(e2){console.warn(e2);toast('Le vote n\'est pas parti, réessaie')}}})}
 async function connect(){const tm=setTimeout(()=>{if(dbState==='wait'){dbState='off';render()}},10000);
  try{if(window.claude?.use){db=await window.claude.use('db');const u=await window.claude.use('user');uid=u?await u.id():null}else if(window.PN_FB){const r=await fbConnect();db=r.db;uid=r.uid}}catch(e){console.warn('synchro',e);db=null}
- clearTimeout(tm);if(!db||!uid){db=null;dbState='off';render();return}
+ clearTimeout(tm);if(!db||!uid){db=null;dbState='off';dbOk(false);render();return}
  dbState='on';
  try{const sn=await db.collection('data/users/'+uid).doc('state-'+S.dev).get();if(sn.exists){const o=sn.data();const r=valid(JSON.parse(o.json));if(r&&(o.at||0)>(S.at||0)&&r.dev===S.dev){S=r;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}}}catch(e){}
- startSync();render()}
+ dbOk(true);startSync();famSync();render()}
 
 /* ---------- démarrage ---------- */
 async function boot(){
@@ -666,7 +710,7 @@ async function boot(){
  UI.pct=100;spProgress();
  const wait=Math.max(0,500-(Date.now()-UI.t0));
  setTimeout(()=>{UI.ready=true;hideIntro();
-  if(location.hash.startsWith('#code-')){UI.stage=null}
+  if(/^#(code|vote)-/.test(location.hash)){UI.stage=null}
   try{render()}catch(e){console.error('render',e);try{S=blank();save();UI.stage='splash';render()}catch(e2){return crash(e2)}toast('Ta sauvegarde était abîmée, on repart de zéro.')}
   try{checkHash()}catch(e){console.error(e)}try{connect()}catch(e){console.error('connect',e)}},wait)}
 function crash(e){console.error(e);try{document.getElementById('intro').remove()}catch(_){}const m=$('#mn');if(!m)return;m.innerHTML=`<div class="load"><div><div class="brand">Petit Nom</div><p>Oups, un souci empêche l'affichage.</p><button class="btn" id="rst" style="width:240px;margin:0 auto">Réinitialiser et relancer</button><p style="font-size:12px;opacity:.6;margin-top:12px">${esc(String(e&&e.message||e)).slice(0,160)}</p></div></div>`;$('#rst').onclick=()=>{try{localStorage.removeItem(KEY)}catch(_){}location.reload()}}
