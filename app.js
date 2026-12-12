@@ -258,6 +258,16 @@ function rescueUI(){const s=ses(),m=new Set(matches()),ps=partnerSets();
  const mine=heartsOf(s.V.A).filter(n=>!m.has(n)),theirs=[...ps.h].filter(n=>!m.has(n)&&BY[n]);
  const chips=(w,arr)=>arr.length?`<div class="chips">${arr.slice(0,12).map(n=>`<button data-a="rescue" data-w="${w}" data-n="${esc(n)}" aria-pressed="${s.fin.res[w]===n}">${esc(n)}</button>`).join('')}</div>`:`<p class="note">Aucun coup de cœur à repêcher.</p>`;
  return`<div class="gl">Repêcher un coup de cœur (un par parent)</div><div class="resc"><div class="lbl">De ${esc(meName())}</div>${chips('A',mine)}<div class="lbl">De ${esc(pname())}</div>${chips('B',theirs)}</div>`}
+/* ---------- finale : animations (entrée des duels, choix, révélation du gagnant) ---------- */
+let finKey='';
+const RM=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
+function confetti(){if(RM())return'';const C=['var(--yes)','var(--love)','var(--star)','var(--f-soft)','var(--m-soft)'];
+ return`<div class="confetti" aria-hidden="true">${Array.from({length:18},(_,i)=>{const sh=i%3===0?'heart':'star',z=10+(i*7)%12;return`<span style="left:${(i*53)%100}%;animation-delay:${(i%6)*.12+.15}s;animation-duration:${2.2+(i%5)*.3}s;--r:${(i%2?1:-1)*(160+i*20)}deg">${ILL.shape(sh,z,C[i%C.length])}</span>`}).join('')}</div>`}
+function pickFx(btn,after){if(RM()||!btn){after();return}const d=btn.closest('.duel');if(!d){after();return}
+ d.classList.add('f-picking');btn.classList.add('f-won');d.querySelectorAll('.card').forEach(c=>{if(c!==btn)c.classList.add('f-lost')});
+ const fx=document.createElement('div');fx.className='f-burst';fx.setAttribute('aria-hidden','true');
+ fx.innerHTML=Array.from({length:7},(_,i)=>`<span style="--x:${(i-3)*26}px;--d:${i*.04}s">${ILL.shape('heart',14+(i%3)*4,i%2?'var(--yes)':'var(--love)')}</span>`).join('');btn.appendChild(fx);
+ setTimeout(after,560)}
 function vFin(){const s=ses(),f=s.fin;
  if(!f.pool){const fp=finPool(),n=fp.list.length;
   const what=fp.kind==='duo'?(fp.m>1?`vos ${fp.m} prénoms communs`:fp.m===1?'votre prénom commun':'vos prénoms repêchés'):fp.kind==='hearts'?`tes ${pl(n,'coup de cœur','coups de cœur')}`:`tes ${pl(n,'oui','oui')} (tu as moins de deux coups de cœur)`;
@@ -267,16 +277,17 @@ function vFin(){const s=ses(),f=s.fin;
  const r=runFin();
  if(r.done){if(!r.champ)return`<h1 class="h1">La finale</h1><p class="note">Plus assez de prénoms dans cette finale.</p><button class="btn" data-a="finreset">Recommencer la finale</button>`;
   const x=BY[r.champ],rank=[r.champ,...r.p.filter(n=>n!==r.champ).sort((a,b)=>r.st[b].w-r.st[a].w||r.st[b].d-r.st[a].d)],chosen=s.chosen===x.n;
-  const SP=[[1,14,14],[90,8,18],[95,62,12],[-1,78,10]];
-  return`<div class="winwrap">${ILL.ribbon(S.mode==='duo'?'Votre prénom':'Ton prénom')}<div style="position:relative">${SP.map(([l,t,z])=>`<span class="sp" style="left:${l}%;top:${t}%">${ILL.shape('star',z,'var(--star)')}</span>`).join('')}<div class="card ${x.s}" style="padding:22px 16px 20px">${ILL.deco()}<div class="ctop"><span class="badge">${sexLabel(x)}</span><span style="display:flex;align-items:center;gap:8px">${esc(x.o||x.pop)}${sayBtn(x.n)}</span></div>
+  const SP=[[1,14,14],[90,8,18],[95,62,12],[-1,78,10]];const wk='W'+x.n+r.played.length,wnew=wk!==finKey;finKey=wk;
+  return`<div class="winwrap${wnew?' f-win':''}">${wnew?confetti():''}${ILL.ribbon(S.mode==='duo'?'Votre prénom':'Ton prénom')}<div style="position:relative">${SP.map(([l,t,z])=>`<span class="sp" style="left:${l}%;top:${t}%">${ILL.shape('star',z,'var(--star)')}</span>`).join('')}<div class="card ${x.s}" style="padding:22px 16px 20px">${ILL.deco()}<div class="ctop"><span class="badge">${sexLabel(x)}</span><span style="display:flex;align-items:center;gap:8px">${esc(x.o||x.pop)}${sayBtn(x.n)}</span></div>
    <div class="nm" style="${nmStyle(x.n,84)}">${esc(x.n)}</div><div class="sens">${x.m?'« '+esc(x.m)+' »':esc(peakLabel(x))}</div><div class="rule">${esc(withNom(x.n))}</div></div></div></div>
    <div class="two"><button class="btn alt" data-a="shareimg" data-n="${esc(x.n)}">${ic('share',18)} Partager</button><button class="btn" data-a="choose" data-n="${esc(x.n)}">${chosen?'Choisi':'Choisir '+esc(x.n)}</button></div>
    <div class="gl">Classement</div><div class="grp">${rank.map((n,i)=>`<div class="li"><div class="in"><span class="rk">${i+1}</span>${av(BY[n])}<div class="tx"><div class="n">${esc(n)}</div><div class="d">${i===0?'Gagnant · ':''}${pl(r.st[n].w,'victoire')} sur ${pl(r.st[n].d,'duel')}</div></div>${i?'':`<span class="star on" aria-hidden="true">${ILL.shape('star',22,'var(--star)')}</span>`}</div></div>`).join('')}</div>
    <div class="links"><button data-a="finundo" ${r.played.length?'':'disabled'}>Duel précédent</button><button data-a="finreset">Rejouer la finale</button></div>`}
- const i=r.played.length;const[a,b]=r.cur.map(n=>BY[n]);
+ const i=r.played.length;const[a,b]=r.cur.map(n=>BY[n]);const dk=r.cur.join('|'),fresh=dk!==finKey,prev=finKey.split('|');finKey=dk;
+ const ac=(x,k)=>!fresh?'':prev.includes(x.n)?' f-stay':' f-in'+k;
  return`<h1 class="h1">La finale</h1><div class="segs">${Array.from({length:r.total},(_,k)=>`<i class="${k<=i?'on':''}"></i>`).join('')}</div>
  <div class="row" style="margin-bottom:12px"><span><b>Duel ${i+1} sur ${r.total}</b></span><span>Touche ton préféré</span></div>
- <div class="duel">${[a,b].map((x,k)=>`<button class="card ${x.s}" data-a="pick" data-n="${esc(x.n)}"><div class="ctop"><span class="badge">${sexLabel(x)}</span><span>${esc(x.o||x.pop)}</span></div><div class="nm" style="${nmStyle(x.n,52)}">${esc(x.n)}</div><div class="sens">${x.m?'« '+esc(x.m)+' »':esc(peakLabel(x))}</div></button>${k===0?ILL.ou():''}`).join('')}</div>
+ <div class="duel${fresh?' f-new':''}">${[a,b].map((x,k)=>`<button class="card ${x.s}${ac(x,k)}" data-a="pick" data-n="${esc(x.n)}"><div class="ctop"><span class="badge">${sexLabel(x)}</span><span>${esc(x.o||x.pop)}</span></div><div class="nm" style="${nmStyle(x.n,52)}">${esc(x.n)}</div><div class="sens">${x.m?'« '+esc(x.m)+' »':esc(peakLabel(x))}</div></button>${k===0?ILL.ou():''}`).join('')}</div>
  <div class="links"><button data-a="finundo" ${i?'':'disabled'}>Duel précédent</button><button class="hot" data-a="veto">Écarter un prénom</button></div>`}
 
 /* ---------- à deux ---------- */
@@ -574,7 +585,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-tab],[data
  else if(a==='tristop'){ses().tri=null;save();render()}
  else if(a==='finstart')finStart();
  else if(a==='rescue'){const w=t.dataset.w,f=ses().fin;f.res[w]=f.res[w]===n?'':n;save();render()}
- else if(a==='pick'){if(lock)return;lock=true;const r=runFin();if(r.cur)ses().fin.dec[r.cur.join('|')]=n;save();setTimeout(()=>{lock=false;render()},120)}
+ else if(a==='pick'){if(lock)return;lock=true;const r=runFin();if(r.cur)ses().fin.dec[r.cur.join('|')]=n;save();pickFx(t,()=>{lock=false;render()})}
  else if(a==='finundo'){const r=runFin(),k=r.played[r.played.length-1];if(k)delete ses().fin.dec[k];save();render()}
  else if(a==='finreset'){const f=ses().fin;ses().fin={pool:null,dec:{},veto:[],res:f.res||{A:'',B:''}};save();render()}
  else if(a==='veto')veto();
