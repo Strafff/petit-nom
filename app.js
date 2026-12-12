@@ -513,21 +513,37 @@ window.addEventListener('hashchange',checkHash);
 /* v3.0 : affiche du prénom gagnant (poster.js) : téléphone, A5 ou A4 à 300 dpi, image et PDF, toujours en couleurs papier */
 function posterData(x){const yr=(typeof YRS!=='undefined'&&YRS&&YRS[x.n])||null,who=S.mode==='duo'?[S.moi,S.partner||pname()].filter(v=>v&&v!=='Partenaire'&&v!=='Parent'):[S.moi].filter(Boolean);
  return{name:x.n,sex:x.x?'x':x.s,meaning:x.m||'',origin:x.o||'',fete:x.fe?feLabel(x):'',births:x.c25?fmt(x.c25)+(x.c25>1?' naissances':' naissance'):'',total:yr&&yr[0]?fmt(yr[0])+' naissances':'',full:S.nom?withNom(x.n):'',by:who.join(' & '),duo:S.mode==='duo',date:new Date()}}
-async function winnerImage(x,fk='phone'){const c=await PNPoster.draw(posterData(x),fk);return PNPoster.blob(c,'image/png')}
+async function winnerImage(x,fk='phone'){const c=await PNPoster.draw(posterData(x),fk,S.psty);return PNPoster.blob(c,'image/png')}
+let PPHOTO=null;/* photo du bébé pour l'affiche : gardée en mémoire seulement, jamais envoyée ni enregistrée */
+async function loadPhoto(file){try{if(window.createImageBitmap)return await createImageBitmap(file,{imageOrientation:'from-image'})}catch(e){}
+ return await new Promise((ok,ko)=>{const im=new Image(),u=URL.createObjectURL(file);im.onload=()=>ok(im);im.onerror=ko;im.src=u})}
 async function shareImage(n){const x=BY[n];if(!x)return;try{await loadYears()}catch(e){}
  const text=`${S.mode==='duo'?'Notre':'Mon'} prénom préféré : ${withNom(x.n)}${x.m?', « '+x.m+' »':''}. Choisi avec Petit Nom.`,base='petit-nom-'+norm(x.n).replace(/[^a-z0-9]+/g,'-');
  if(typeof PNPoster==='undefined'){shareText(text,'Texte copié');return}
- let fk='phone',cv=null,url='';
- const render=async el=>{const im=el.querySelector('.shareimg');im.style.opacity=.4;cv=await PNPoster.draw(posterData(x),fk);const b=await PNPoster.blob(cv,'image/jpeg',.9);if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(b);im.src=url;im.style.opacity=1;im.style.aspectRatio=cv.width+'/'+cv.height;
-  el.querySelectorAll('.seg button').forEach(bt=>bt.setAttribute('aria-pressed',bt.dataset.f===fk));const F=PNPoster.FMT[fk];el.querySelector('.pinfo').textContent=fk==='phone'?'Format téléphone, 4:5, idéal pour les messages':'Impression '+F.label+' ('+F.mm+'), 300 dpi, '+cv.width+' × '+cv.height+' px'};
+ let fk='phone',st=PNPoster.STY[S.psty]?S.psty:'ciel',cv=null,url='',tok=0;
+ const dat=()=>Object.assign(posterData(x),{photo:PPHOTO});
+ const STL={ciel:'Ciel',arche:'Arche',fairepart:'Faire-part',moderne:'Moderne'};
+ const render=async el=>{const my=++tok,im=el.querySelector('.shareimg');im.style.opacity=.4;
+  el.querySelectorAll('[data-f]').forEach(bt=>bt.setAttribute('aria-pressed',bt.dataset.f===fk));el.querySelectorAll('[data-st]').forEach(bt=>bt.setAttribute('aria-pressed',bt.dataset.st===st));
+  el.querySelector('.pph').innerHTML=PPHOTO?`<button class="btn alt" data-a="phadd">Changer la photo</button><button class="btn alt" data-a="phdel">Retirer la photo</button>`:`<button class="btn alt" data-a="phadd" style="grid-column:1/-1">Ajouter une photo du bébé</button>`;
+  const c=await PNPoster.draw(dat(),fk,st);if(my!==tok)return;cv=c;const b=await PNPoster.blob(cv,'image/jpeg',.9);if(my!==tok)return;if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(b);im.src=url;im.style.opacity=1;im.style.aspectRatio=cv.width+'/'+cv.height;
+  const F=PNPoster.FMT[fk];el.querySelector('.pinfo').textContent=fk==='phone'?'Format téléphone, 4:5, idéal pour les messages':'Impression '+F.label+' ('+F.mm+'), 300 dpi, '+cv.width+' × '+cv.height+' px'};
  const give=async(blob,name,type)=>{const file=new File([blob],name,{type});
   try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],text});return}}catch(e){if(e&&e.name==='AbortError')return}
   const a=document.createElement('a'),u=URL.createObjectURL(blob);a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('Fichier enregistré')};
- sheet(`<h2 class="h1" style="margin-top:4px">L'affiche de ${esc(x.n)}</h2><div class="seg" role="group" aria-label="Format">${['phone','a5','a4'].map(k=>`<button data-f="${k}" aria-pressed="${k===fk}">${PNPoster.FMT[k].label}</button>`).join('')}</div><img class="shareimg poster" alt="Affiche du prénom ${esc(x.n)}"><p class="note pinfo" style="text-align:center"></p><button class="btn" data-a="pimg">${ic('share',18)} Partager l'image</button><div class="two" style="margin-top:10px"><button class="btn alt" data-a="ppdf">Télécharger le PDF</button><button class="btn alt" data-a="ctxt">Copier le texte</button></div><p class="note" style="text-align:center">Le PDF A5 ou A4 est prêt à imprimer chez soi ou chez un imprimeur, sans marges à régler.</p>`,
-  el=>{render(el);el.onclick=async e=>{const f=e.target.closest('[data-f]');if(f){fk=f.dataset.f;render(el);return}
+ sheet(`<h2 class="h1" style="margin-top:4px">L'affiche de ${esc(x.n)}</h2>
+  <p class="plab">Style</p><div class="seg pseg" role="group" aria-label="Style">${Object.keys(STL).map(k=>`<button data-st="${k}" aria-pressed="${k===st}">${STL[k]}</button>`).join('')}</div>
+  <p class="plab">Format</p><div class="seg" role="group" aria-label="Format">${['phone','a5','a4'].map(k=>`<button data-f="${k}" aria-pressed="${k===fk}">${PNPoster.FMT[k].label}</button>`).join('')}</div>
+  <img class="shareimg poster" alt="Affiche du prénom ${esc(x.n)}"><p class="note pinfo" style="text-align:center"></p>
+  <div class="two pph"></div><input type="file" accept="image/*" class="phin" hidden><p class="note" style="text-align:center;margin-top:6px">La photo reste sur ton téléphone : elle n'est envoyée nulle part.</p>
+  <button class="btn" data-a="pimg" style="margin-top:12px">${ic('share',18)} Partager l'image</button><div class="two" style="margin-top:10px"><button class="btn alt" data-a="ppdf">Télécharger le PDF</button><button class="btn alt" data-a="ctxt">Copier le texte</button></div><p class="note" style="text-align:center">Le PDF A5 ou A4 est prêt à imprimer chez soi ou chez un imprimeur, sans marges à régler.</p>`,
+  el=>{render(el);const fin=el.querySelector('.phin');
+   fin.onchange=async()=>{const f=fin.files&&fin.files[0];fin.value='';if(!f)return;try{PPHOTO=await loadPhoto(f);render(el)}catch(e){toast('Photo illisible, essaie une autre image')}};
+   el.onclick=async e=>{const f=e.target.closest('[data-f]'),s=e.target.closest('[data-st]');if(f){fk=f.dataset.f;render(el);return}if(s){st=s.dataset.st;S.psty=st;save();render(el);return}
+   if(e.target.closest('[data-a=phadd]')){fin.click();return}if(e.target.closest('[data-a=phdel]')){PPHOTO=null;render(el);return}
    if(e.target.closest('[data-a=ctxt]'))copy(text,'Texte copié');
-   if(e.target.closest('[data-a=pimg]')&&cv){const b=await PNPoster.blob(cv,'image/png');give(b,base+(fk==='phone'?'':'-'+fk)+'.png','image/png')}
-   if(e.target.closest('[data-a=ppdf]')&&cv){let c2=cv,k=fk;if(k==='phone'){k='a5';c2=await PNPoster.draw(posterData(x),k)}const b=await PNPoster.pdf(c2,k,'Petit Nom - '+x.n);give(b,base+'-'+k+'.pdf','application/pdf')}}})}
+   if(e.target.closest('[data-a=pimg]')&&cv){const b=await PNPoster.blob(cv,'image/png');give(b,base+'-'+st+(fk==='phone'?'':'-'+fk)+'.png','image/png')}
+   if(e.target.closest('[data-a=ppdf]')&&cv){let c2=cv,k=fk;if(k==='phone'){k='a5';c2=await PNPoster.draw(dat(),k,st)}const b=await PNPoster.pdf(c2,k,'Petit Nom - '+x.n);give(b,base+'-'+st+'-'+k+'.pdf','application/pdf')}}})}
 
 /* ---------- Accueil animé + réglage de la partie ---------- */
 const UI={stage:null,ready:false,pct:0};
