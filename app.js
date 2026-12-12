@@ -46,7 +46,7 @@ const REG_O=new Set(['Bretonne','Occitane','Basque','Provençale','Celte','Corse
 const INT_O=new Set(['Anglaise','Irlandaise','Écossaise','Galloise','Italienne','Espagnole','Portugaise','Scandinave','Suédoise','Slave','Hongroise','Japonaise','Hawaïenne','Polynésienne','Amérindienne','Swahili','Sanskrit','Chinoise','Roumaine','Lituanienne','Tibétaine','Khmère','Malgache','Africaine']);
 let D=[],BY={},ORIG=[],INI=[];
 function prep(rows){
- D=rows.map(([n,sx,r,o,m,y,v,c],i)=>{
+ D=rows.map(([n,sx,r,o,m,y,v,c,fe],i)=>{
   const s=sx[0],x=sx.includes('x'),rk=r[12]||0,old=Math.min(...r.slice(0,6).map(v=>v||1e9));
   const best=Math.min(...r.map(v=>v||1e9)),peak=r.indexOf(best);
   const n25=c?c[1]:0,pop=n25>=500?'Très courant':n25>=100?'Courant':n25>=20?'Peu courant':'Rare';
@@ -58,7 +58,7 @@ function prep(rows){
   if(!r.slice(0,8).some(v=>v))st.push('new');
   const sb=[];for(const [g,L] of Object.entries(SUBS))for(const [k,,t] of L){if(t instanceof RegExp?(m&&t.test(m)):t(o,P))sb.push(g+':'+k)}
   for(const g of Object.keys(SUBS))if(sb.some(z=>z.startsWith(g+':')))st.push(g);
-  return{sb,n,s,x,r,o,m,y,v:v||[],i,r25:c?c[0]:0,c25:c?c[1]:0,t5,py:c?c[3]:0,rk,pop,tr,st,peak,k:norm(n)}});
+  return{sb,n,s,x,r,o,m,y,v:v||[],i,r25:c?c[0]:0,c25:c?c[1]:0,t5,py:c?c[3]:0,rk,pop,tr,st,peak,fe:fe||'',k:norm(n)}});
  BY=Object.fromEntries(D.map(x=>[x.n,x]));
  ORIG=[...new Set(D.filter(x=>x.o).map(x=>x.o))].sort((a,b)=>a.localeCompare(b,'fr'));
  INI=[...new Set(D.map(x=>x.k[0].toUpperCase()))].filter(c=>/[A-Z]/.test(c)).sort();
@@ -171,10 +171,12 @@ const sayBtn=n=>`<button class="say" data-say="${esc(n)}" aria-label="Écouter $
 document.addEventListener('click',e=>{const t=e.target.closest('[data-say]');if(!t)return;e.stopPropagation();e.preventDefault();
  const n=t.dataset.say;if(t.classList.contains('say')&&S&&S.nom&&!n.includes(' ')){say(n);setTimeout(()=>{if(!TTS||!TTS.speaking)say(withNom(n));else{let k=0;const w=setInterval(()=>{if(!TTS.speaking||++k>50){clearInterval(w);setTimeout(()=>say(withNom(n)),350)}},120)}},400)}else say(n)},true);
 /* ---------- composants ---------- */
+const MOIS=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
+function feLabel(x,long){if(!x.fe)return long?'Pas de saint de ce nom au calendrier':'Aucune';const [d,rt]=x.fe.split('>'),j=+d.slice(2),t=(j===1?'1er':j)+' '+MOIS[+d.slice(0,2)-1];return long&&rt?t+' (fête de '+esc(rt)+')':t}
 function card(x,cls=''){const prox=proches(x);return`<div class="card ${x.s} ${cls}">
  <div class="ctop"><span class="badge">${sexLabel(x)}</span>${sayBtn(x.n)}</div>
  <div class="nm" style="${nmStyle(x.n)}">${esc(x.n)}</div><div class="sens${x.m?'':' none'}">${x.m?'« '+esc(x.m)+' »':'Sens pas encore connu'}</div>
- <div class="panel"><div class="facts"><div><small>Origine</small><b>${esc(x.o||'Inconnue')}</b></div><div><small>Rythme</small><b>${pl(x.y,'syll.','syll.')}</b></div><div><small>En France</small><b>${esc(x.pop)}</b></div></div>
+ <div class="panel"><div class="facts"><div><small>Origine</small><b>${esc(x.o||'Inconnue')}</b></div><div><small>Fête</small><b>${feLabel(x)}</b></div><div><small>En France</small><b>${esc(x.pop)}</b></div></div>
  <div class="facts f2"><div><small>Nés en 2025</small><b>${x.c25?fmt(x.c25):'Très rare'}</b></div><div><small>Sur 5 ans</small><b class="tv ${t5Cls(x)}">${x.t5===999?'Nouveau':x.t5===null?'Trop rare':(t5Cls(x)==='up'?'↗ ':t5Cls(x)==='down'?'↘ ':'→ ')+(x.t5>0?'+':x.t5<0?'−':'')+fmt(Math.abs(x.t5))+' %'}</b></div><div><small>Année record</small><b>${x.py||'Inconnue'}</b></div></div>
  <div class="pr opt"><span>Proches</span><span>${prox.length?prox.map(esc).join(' · '):'Aucun'}</span></div>
  ${S.nom?`<div class="pr opt"><span>Avec ton nom</span><span class="se">${esc(withNom(x.n))}</span></div>`:''}
@@ -303,7 +305,7 @@ function vDuo(){if(S.mode!=='duo')return`<h1 class="h1">À deux</h1><p style="co
  <div class="grp"><div class="fld"><button class="go" data-a="join"><span>J'ai reçu un code</span>${ic('chev',18)}</button></div>
  <div class="fld"><label for="moi">Ton prénom</label><input id="moi" value="${esc(S.moi)}" placeholder="Toi" maxlength="30"></div>
  <div class="fld"><label for="partner">Prénom de ton partenaire</label><input id="partner" value="${esc(S.partner)}" placeholder="Partenaire" maxlength="30"></div></div>
- <div class="gl">Résultat</div><div class="grp"><div class="fld"><button class="go" data-tab="list" data-lt="m"><span>${pl(counts().m,'prénom')} en commun</span>${ic('chev',18)}</button></div>
+ ${notifUI()}<div class="gl">Résultat</div><div class="grp"><div class="fld"><button class="go" data-tab="list" data-lt="m"><span>${pl(counts().m,'prénom')} en commun</span>${ic('chev',18)}</button></div>
  <div class="fld"><button class="go" data-a="duooff"><span>Revenir au mode solo</span>${ic('chev',18)}</button></div></div>
  ${HOSTED?'':'<p class="note">Pour voter sur deux téléphones, la personne qui a créé Petit Nom le partage avec l\'autre parent depuis le menu Partager, avec le droit d\'utiliser l\'app (pas besoin du droit de modifier). Chacun l\'ouvre avec son propre compte Claude.</p>'}`}
 function tabs(){const c=counts(),t=S.tab;const T=[['swipe','Swiper','swipe'],['list','Liste','list'],['fin','Finale','cup'],['duo','À deux','duo']];
@@ -393,7 +395,7 @@ function fiche(n){const x=BY[n];const v=cur().votes[n];const sib=x.o?D.filter(y=
  <div class="kpi"><div>${x.c25?`<b>${fmt(x.c25)}</b><small>${x.c25>1?'bébés':'bébé'} en 2025${x.r25?' · '+ord(x.r25)+' '+(x.s==='f'?'féminin':'masculin'):''}</small>`:`<small style="font-size:16px;font-weight:700">Aucune naissance recensée en 2025</small>`}</div>${x.t5!==null?tChip(x):''}</div>
  <div class="bars" id="chart"><div class="skel"></div></div>
  <div class="grp" id="facts"></div>
- <div class="grp"><div class="fld"><span>Sexe</span><b>${x.x?'Mixte, surtout '+(x.s==='f'?'fille':'garçon'):x.s==='f'?'Fille':'Garçon'}</b></div><div class="fld"><span>Origine</span><b>${esc(x.o||'Non renseignée')}</b></div><div class="fld"><span>Rythme</span><b>${pl(x.y,'syllabe')} · ${x.n.length} lettres</b></div><div class="fld"><span>En France</span><b>${esc(x.pop)}</b></div></div>
+ <div class="grp"><div class="fld"><span>Fête</span><b>${feLabel(x,1)}</b></div><div class="fld"><span>Sexe</span><b>${x.x?'Mixte, surtout '+(x.s==='f'?'fille':'garçon'):x.s==='f'?'Fille':'Garçon'}</b></div><div class="fld"><span>Origine</span><b>${esc(x.o||'Non renseignée')}</b></div><div class="fld"><span>Rythme</span><b>${pl(x.y,'syllabe')} · ${x.n.length} lettres</b></div><div class="fld"><span>En France</span><b>${esc(x.pop)}</b></div></div>
  ${x.v.length?`<div class="gl">Autres orthographes</div><p style="margin:0 4px">${x.v.slice(0,6).map(esc).join(' · ')}</p>`:''}
  ${proches(x).length?`<div class="gl">Proches</div><p style="margin:0 4px">${proches(x).map(esc).join(' · ')}</p>`:''}
  ${sib.length?`<div class="gl">Même origine</div><p style="margin:0 4px">${sib.map(esc).join(' · ')}</p>`:''}
@@ -432,7 +434,7 @@ function settings(){const body=()=>`<h2 class="h1" style="margin-top:4px">Régla
  <div class="grp"><div class="fld"><label for="nom">Nom de famille</label><input id="nom" value="${esc(S.nom)}" placeholder="Ex. Martin" maxlength="40"></div></div>
  <div class="grp"><div class="fld"><button class="go" data-a="resetup"><span>Régler la partie</span>${ic("chev",18)}</button></div></div>
  <div class="gl">Données</div><div class="grp"><div class="fld"><button class="go" data-a="reset" style="color:var(--red)"><span>Réinitialiser mes données</span></button></div></div>
- <div class="gl">À propos</div><div class="grp"><div class="fld"><span style="flex:none">Prénoms</span><span style="font-size:14px;color:var(--t2);text-align:right;flex:1;min-width:0;margin-left:16px">${fmt(D.length)}, classés d'après le fichier officiel des prénoms de l'INSEE (naissances de 1900 à 2025). Sens et origine pour ${D.filter(x=>x.m).length} d'entre eux.</span></div><div class="fld"><span style="flex:none">Confidentialité</span><span style="font-size:14px;color:var(--t2);text-align:right;flex:1;min-width:0;margin-left:16px">Sans compte à créer. Tes votes sont gardés sur ce téléphone${dbState==='on'?' et dans ton espace Claude':''}. À deux, seuls ton prénom, tes oui et tes coups de cœur sont envoyés à l'autre parent.</span></div><div class="fld"><span>Version</span><span style="color:var(--t2)">2.6</span></div></div>`;
+ <div class="gl">À propos</div><div class="grp"><div class="fld"><span style="flex:none">Prénoms</span><span style="font-size:14px;color:var(--t2);text-align:right;flex:1;min-width:0;margin-left:16px">${fmt(D.length)}, classés d'après le fichier officiel des prénoms de l'INSEE (naissances de 1900 à 2025). Sens et origine pour ${fmt(D.filter(x=>x.m).length)} d'entre eux, d'après les étymologies usuelles (à titre indicatif ; « sens discuté » quand les sources divergent). Date de fête pour ${fmt(D.filter(x=>x.fe).length)} prénoms, d'après le calendrier traditionnel français et les données Éphéméride (licence MIT) ; les variantes prennent la fête de leur prénom d'origine.</span></div><div class="fld"><span style="flex:none">Confidentialité</span><span style="font-size:14px;color:var(--t2);text-align:right;flex:1;min-width:0;margin-left:16px">Sans compte à créer. Tes votes sont gardés sur ce téléphone${dbState==='on'?(HOSTED?' et sauvegardés en ligne, de façon anonyme':' et dans ton espace Claude'):''}. À deux, seuls ton prénom, tes oui et tes coups de cœur sont envoyés à l'autre parent.</span></div><div class="fld"><span>Version</span><span style="color:var(--t2)">2.7</span></div></div>`;
  const bindNom=el=>{const i=el.querySelector('#nom');if(i)i.oninput=()=>{S.nom=i.value.trim();save();render()}};
  sheet(body(),el=>{el.onclick=e=>{const b=e.target.closest('[data-seg]');if(b){if(b.dataset.seg==='th')S.theme=b.dataset.v;else{S.mode=b.dataset.v;poolCache.key='';startSync()}save();render();el.innerHTML=body();bindNom(el)}
   if(e.target.closest('[data-a=resetup]')){closeSheet();UI.stage='setup1';render();return}
@@ -597,6 +599,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-tab],[data
  else if(a==='sharecode'){const c=S.joined||S.code;shareText(invText(c),'Lien copié')}
  else if(a==='famnew'){const r=runFin();if(r.done&&r.champ){const rank=[r.champ,...r.p.filter(n=>n!==r.champ).sort((x,y)=>r.st[y].w-r.st[x].w||r.st[y].d-r.st[x].d)];famNew(rank)}}
  else if(a==='famsend')famInvite();
+ else if(a==='notifon')notifOn();
  else if(a==='copylink'){copy(invText(S.joined||S.code),'Lien copié')}
  else if(a==='qr')qr();else if(a==='join')join()});
 document.addEventListener('input',e=>{const t=e.target;if(t.closest('#sh')||!S)return;
@@ -661,7 +664,7 @@ function famUI(rank){if(!db)return'';const id=famId();
  if(!id)return`<div class="gl">Vote de la famille</div><div class="fam"><p>Vous hésitez encore&nbsp;? Envoyez vos ${Math.min(4,rank.length)} finalistes à vos proches. Ils votent sans compte, et vous voyez leurs choix ici.</p><button class="btn" data-a="famnew">${ic('duo',20)} Faire voter la famille</button></div>`;
  const names=(famDoc&&Array.isArray(famDoc.names)?famDoc.names:rank.slice(0,4)).filter(n=>BY[n]),c=famCount(names),tot=Object.keys(famV).length,who=Object.values(famV).map(v=>v.name).filter(Boolean);
  return`<div class="gl">Vote de la famille</div><div class="fam"><p><b>${tot?pl(tot,'vote','votes'):'Aucun vote pour l\'instant'}</b>${who.length?' · '+esc(who.slice(0,6).join(', '))+(who.length>6?'…':''):''}</p>${famBars(names,c,tot)}
- <button class="btn alt" data-a="famsend">${ic('share',18)} Envoyer le lien à la famille</button></div>`}
+ <button class="btn alt" data-a="famsend">${ic('share',18)} Envoyer le lien à la famille</button></div>${S.mode==='duo'?'':notifUI()}`}
 async function famNew(rank){if(!db||!uid)return;const id=rid(8),names=rank.slice(0,4);
  try{await db.doc('famille/'+id).set({owner:uid,names,who:S.mode==='duo'?[meName(),pname()].join(' et '):(S.moi||''),at:Date.now()})}catch(e){console.warn('famille',e);toast('Impossible de créer le vote pour le moment');return}
  ses().fin.fam=id;lastDuo='';save();famSync();famInvite()}
@@ -683,12 +686,17 @@ async function famVote(id){sheet(`<h2 class="h1" style="margin-top:4px">Un insta
  sheet(body(),el=>el.onclick=async e=>{const b=e.target.closest('[data-fp]');if(b){pick=b.dataset.fp;const nm=el.querySelector('#fvn').value;el.innerHTML=body();el.querySelector('#fvn').value=nm;return}
   if(e.target.closest('[data-a=fvsend]')&&pick){const nm=el.querySelector('#fvn').value.trim().slice(0,30);if(nm&&!S.moi){S.moi=nm;save()}
    try{await db.doc('famille/'+id+'/v/'+uid).set({pick,name:nm,at:Date.now()});done()}catch(e2){console.warn(e2);toast('Le vote n\'est pas parti, réessaie')}}})}
+/* ---------- notifications (version hébergée, push.js + sw.js + functions/) ---------- */
+function notifUI(){const P=window.PNPush;if(!P||!db||!HOSTED)return'';const st=P.state();if(st==='off')return'';
+ const t={on:['Notifications activées','Tu seras prévenu à chaque nouveau match et à chaque vote de la famille.'],install:['Notifications','Sur iPhone, ajoute d\'abord Petit Nom à l\'écran d\'accueil (Partager, puis « Sur l\'écran d\'accueil »), puis ouvre-le depuis son icône.'],no:['Notifications','Ce navigateur ne sait pas recevoir de notifications.'],denied:['Notifications refusées','Tu peux les autoriser dans les réglages du téléphone, rubrique Petit Nom.'],ask:['Être prévenu des matchs','Reçois une notification quand l\'autre parent dit oui au même prénom, ou quand un proche vote.']}[st];
+ return`<div class="gl">Notifications</div><div class="fam"><p><b>${t[0]}</b><br>${t[1]}</p>${st==='ask'?`<button class="btn" data-a="notifon">Activer les notifications</button>`:''}</div>`}
+async function notifOn(){try{const ok=await window.PNPush.enable(db,uid,duoCode());toast(ok?'Notifications activées':'Notifications non activées')}catch(e){console.warn('push',e);toast('Impossible d\'activer les notifications ici')}render()}
 async function connect(){const tm=setTimeout(()=>{if(dbState==='wait'){dbState='off';render()}},10000);
  try{if(window.claude?.use){db=await window.claude.use('db');const u=await window.claude.use('user');uid=u?await u.id():null}else if(window.PN_FB){const r=await fbConnect();db=r.db;uid=r.uid}}catch(e){console.warn('synchro',e);db=null}
  clearTimeout(tm);if(!db||!uid){db=null;dbState='off';dbOk(false);render();return}
  dbState='on';
  try{const sn=await db.collection('data/users/'+uid).doc('state-'+S.dev).get();if(sn.exists){const o=sn.data();const r=valid(JSON.parse(o.json));if(r&&(o.at||0)>(S.at||0)&&r.dev===S.dev){S=r;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}}}catch(e){}
- dbOk(true);startSync();famSync();render()}
+ dbOk(true);startSync();famSync();try{window.PNPush&&window.PNPush.sync(db,uid,duoCode())}catch(e){}render()}
 
 /* ---------- démarrage ---------- */
 async function boot(){

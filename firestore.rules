@@ -25,6 +25,14 @@ service cloud.firestore {
         allow delete: if request.auth != null && request.auth.uid == u;
       }
     }
+    // Notifications : chaque téléphone range son propre jeton ; personne ne peut lire ceux des autres (seule la fonction serveur les lit).
+    match /tokens/{u} {
+      allow delete: if request.auth != null && request.auth.uid == u;
+      allow create, update: if request.auth != null && request.auth.uid == u
+        && request.resource.data.keys().hasOnly(['token', 'code', 'at'])
+        && request.resource.data.token is string && request.resource.data.token.size() < 4096;
+      allow read: if false;
+    }
     // Sauvegarde de la partie : privée à chaque téléphone.
     match /data/users/{u}/{doc} {
       allow read, write: if request.auth != null && request.auth.uid == u;
