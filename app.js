@@ -10,6 +10,7 @@ const ord=n=>n===1?'1er':fmt(n)+'e';
 const fmt=n=>n.toLocaleString('fr-FR');
 const DEC=['1900','1910','1920','1930','1940','1950','1960','1970','1980','1990','2000','2010','2020'];
 const IC={
+ban:'<circle cx="12" cy="12" r="9"/><path d="M5.7 5.7l12.6 12.6"/>',
 swipe:'<path d="M8 4h9a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/><path d="M4 7v10"/>',
 list:'<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/>',
 cup:'<path d="M8 4h8v5a4 4 0 0 1-8 0V4z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8"/>',
@@ -108,9 +109,14 @@ const HOSTED=/^https?:$/.test(location.protocol)&&!/claude\.ai$|claudeuserconten
 const whoName=w=>w==='A'?meName():pname();
 const yesOf=v=>Object.keys(v.votes).filter(n=>v.votes[n]!=='n');
 const heartsOf=v=>Object.keys(v.votes).filter(n=>v.votes[n]==='h');
+/* v3.4 « Jamais » : veto définitif, gardé pour toutes les parties (S.never) et partagé à deux (le prénom disparaît aussi chez l'autre) */
+const NV=()=>Array.isArray(S.never)?S.never:(S.never=[]);
+function nvSet(){const z=new Set(NV());Object.values(remote||{}).forEach(r=>(r.never||[]).forEach(n=>z.add(n)));return z}
+function nvAdd(n){if(!NV().includes(n))NV().push(n)}
+function nvDel(n){S.never=NV().filter(m=>m!==n)}
 function partnerSets(){const s=S.sess.duo,y=new Set(yesOf(s.V.B)),h=new Set(heartsOf(s.V.B));
  Object.values(remote).forEach(r=>{r.yes.forEach(n=>y.add(n));r.hearts.forEach(n=>h.add(n))});return{y,h}}
-function matches(){if(S.mode!=='duo')return[];const p=partnerSets().y,a=S.sess.duo.V.A;return yesOf(a).filter(n=>p.has(n)).sort((x,z)=>(a.votes[z]==='h')-(a.votes[x]==='h'))}
+function matches(){if(S.mode!=='duo')return[];const p=partnerSets().y,a=S.sess.duo.V.A,z=nvSet();return yesOf(a).filter(n=>p.has(n)&&!z.has(n)).sort((x,z)=>(a.votes[z]==='h')-(a.votes[x]==='h'))}
 function counts(){const v=cur();return{yes:yesOf(v).length,hearts:heartsOf(v).length,m:matches().length}}
 
 /* ---------- filtres et pioche ---------- */
@@ -150,8 +156,8 @@ function tasteOrder(base,v){const t=tasteInfo(v);if(!t.on)return base;
  const list=base.map((x,i)=>{let a=0;for(const f of feats(x))a+=aff(f);a=Math.max(-2,Math.min(2,a));return[(i+1)*Math.exp(-1.1*a),x]}).sort((a,b)=>a[0]-b[0]).map(a=>a[1]);
  tasteC={key,list};return list}
 function deck(){const s=ses(),v=cur().votes;
- if(s.tri){return s.tri.q.slice(s.tri.i).filter(n=>v[n]&&v[n]!=='n').map(n=>BY[n])}
- const L=tasteOrder(pool(),cur()).filter(x=>!v[x.n]);if(S.mode!=='duo')return L;
+ const z=nvSet();if(s.tri){return s.tri.q.slice(s.tri.i).filter(n=>v[n]&&v[n]!=='n'&&!z.has(n)).map(n=>BY[n])}
+ const L=tasteOrder(pool(),cur()).filter(x=>!v[x.n]&&!z.has(x.n));if(S.mode!=='duo')return L;
  /* À deux : les oui de l'autre parent passent en premier (une carte sur deux), pour faire naître les matchs vite */
  const s2=ses(),o=s2.who==='A'?partnerSets().y:new Set(yesOf(s2.V.A));if(!o.size)return L;
  const P=L.filter(x=>o.has(x.n));if(!P.length)return L;const Q=L.filter(x=>!o.has(x.n)),out=[];
@@ -192,7 +198,7 @@ const MOIS=['janvier','février','mars','avril','mai','juin','juillet','août','
 const FE_PAYS={it:'calendrier italien',es:'calendrier espagnol',pt:'calendrier portugais',de:'calendrier allemand',en:'calendrier anglais',ro:'calendrier roumain',pl:'calendrier polonais',cz:'calendrier tchèque',se:'calendrier suédois',no:'calendrier norvégien',dk:'calendrier danois'};
 function feLabel(x,long){if(!x.fe)return long?'Pas de saint de ce nom au calendrier':'Aucune';const [a,rt]=x.fe.split('>'),[d,cc]=a.split('@'),j=+d.slice(2),t=(j===1?'1er':j)+' '+MOIS[+d.slice(0,2)-1];return long?t+(rt?' (par variante de '+esc(rt)+')':'')+(cc?' (fête au '+(FE_PAYS[cc]||cc)+')':''):t}
 function card(x,cls=''){const prox=proches(x);return`<div class="card ${x.s} ${cls}">
- <div class="ctop"><span class="badge">${sexLabel(x)}</span>${sayBtn(x.n)}</div>
+ <div class="ctop"><span class="badge">${sexLabel(x)}</span><span class="ctr"><button class="nvb" data-vote="x" aria-label="Jamais : ne plus jamais proposer ${esc(x.n)}">${ic('ban',15)}Jamais</button>${sayBtn(x.n)}</span></div>
  <div class="nm" style="${nmStyle(x.n)}">${esc(x.n)}</div><div class="sens${x.m?'':' none'}">${x.m?'« '+esc(x.m)+' »':'Sens pas encore connu'}</div>
  <div class="panel"><div class="facts"><div><small>Origine</small><b>${esc(x.o||'Inconnue')}</b></div><div><small>Fête</small><b>${feLabel(x)}</b></div><div><small>En France</small><b>${esc(x.pop)}</b></div></div>
  <div class="facts f2"><div><small>Nés en 2025</small><b>${x.c25?fmt(x.c25):'Très rare'}</b></div><div><small>Sur 5 ans</small><b class="tv ${t5Cls(x)}">${x.t5===999?'Nouveau':x.t5===null?'Trop rare':(t5Cls(x)==='up'?'↗ ':t5Cls(x)==='down'?'↘ ':'→ ')+(x.t5>0?'+':x.t5<0?'−':'')+fmt(Math.abs(x.t5))+' %'}</b></div><div><small>Année record</small><b>${x.py||'Inconnue'}</b></div></div>
@@ -210,7 +216,7 @@ function seg(id,opts,val){return`<div class="seg" role="group">${opts.map(([v,l]
 const av=x=>`<span class="av ${x.s}" aria-hidden="true">${esc(x.n[0])}</span>`;
 function row(n,o={}){const x=BY[n],st=cur().votes[n];return`<div class="li" data-row="${esc(n)}">${o.del?`<button class="del" data-a="remove" data-n="${esc(n)}" aria-label="Supprimer ${esc(n)}" tabindex="-1">${ic('no',18)}<span>Supprimer</span></button>`:''}<div class="in">
  ${av(x)}<button class="tx" data-a="fiche" data-n="${esc(n)}"><div class="n">${esc(n)}</div><div class="d">${esc(o.d||x.m||peakLabel(x))}</div></button>
- ${o.star!==false?`<button class="star ${st==='h'?'on':''}" data-a="star" data-n="${esc(n)}" aria-label="${st==='h'?'Retirer le coup de cœur de '+esc(n):'Coup de cœur pour '+esc(n)}" aria-pressed="${st==='h'}">${st==='h'?icf('heart',22):ic('heart',22)}</button>`:''}</div></div>`}
+ ${o.back?`<button class="back" data-a="unnever" data-n="${esc(n)}">Remettre</button>`:''}${o.star!==false?`<button class="star ${st==='h'?'on':''}" data-a="star" data-n="${esc(n)}" aria-label="${st==='h'?'Retirer le coup de cœur de '+esc(n):'Coup de cœur pour '+esc(n)}" aria-pressed="${st==='h'}">${st==='h'?icf('heart',22):ic('heart',22)}</button>`:''}</div></div>`}
 function pic(k){return k==='medal'?ILL.medal():ILL.sleep()}
 
 /* ---------- écrans ---------- */
@@ -248,15 +254,16 @@ function vSwipe(){const s=ses(),c=counts(),dk=deck();let h='';
  return h}
 let q='',qMax=40;
 function vList(){const v=cur(),c=counts();let lt=S.lt;if(lt==='m'&&S.mode!=='duo')lt='hearts';
- const opts=[['hearts','Cœurs · '+c.hearts],['yes','Oui · '+c.yes]];if(S.mode==='duo')opts.push(['m','Matchs · '+c.m]);
+ const opts=[['hearts','Cœurs · '+c.hearts],['yes','Oui · '+c.yes]];if(S.mode==='duo')opts.push(['m','Matchs · '+c.m]);if(NV().length||lt==='nv')opts.push(['nv','Jamais · '+NV().length]);
  let h=`<div class="lh">${ILL.listHead()}<h1 class="h1">Ta liste</h1></div><label class="search">${ic('search',18)}<span class="sr">Chercher un prénom</span><input id="q" type="search" placeholder="Chercher parmi ${fmt(D.length)} prénoms" value="${esc(q)}" autocomplete="off"></label>`;
  if(q.trim()){const k=norm(q.trim());const r=D.filter(x=>x.k.includes(k)||(x.m&&norm(x.m).includes(k))||(x.o&&norm(x.o).includes(k)));
   r.sort((a,b)=>(b.k.startsWith(k))-(a.k.startsWith(k))||(a.rk||1e6)-(b.rk||1e6));
   h+=`<div class="gl">${pl(r.length,'résultat')}</div>`+(r.length?`<div class="grp">${r.slice(0,qMax).map(x=>row(x.n,{d:(x.m||peakLabel(x))+' · '+({y:'oui',h:'coup de cœur',n:'non'}[v.votes[x.n]]||'pas encore vu')})).join('')}</div>${r.length>qMax?`<button class="more" data-a="qmore">Voir ${Math.min(40,r.length-qMax)} de plus</button>`:''}`:`<p class="note">Aucun prénom ne contient « ${esc(q)} ».</p>`);return h}
- h+=seg('lt',opts,lt);if(lt!=='m'&&yesOf(v).length)h+=`<p class="note lhelp">Glisse une ligne vers la gauche pour faire apparaître « Supprimer ». Touche le cœur pour l'envoyer en finale.</p>`;/* v2.9 : l'aide en haut, plus jamais cachée sous le bouton de la finale */
+ h+=seg('lt',opts,lt);if(lt!=='m'&&lt!=='nv'&&yesOf(v).length)h+=`<p class="note lhelp">Glisse une ligne vers la gauche pour faire apparaître « Supprimer ». Touche le cœur pour l'envoyer en finale.</p>`;/* v2.9 : l'aide en haut, plus jamais cachée sous le bouton de la finale */
  const hearts=heartsOf(v),others=yesOf(v).filter(n=>v.votes[n]!=='h');
  const grp=(t,arr,o)=>arr.length?`<div class="gl">${t}</div><div class="grp">${arr.map(n=>row(n,o)).join('')}</div>`:'';
- if(lt==='m'){const m=matches();h+=m.length?grp('Vos oui communs',m,{star:false}):`<p class="note">Aucun prénom commun pour l'instant. Les matchs apparaissent dès que ${esc(pname())} a voté.</p>`}
+ if(lt==='nv'){h+=NV().length?`<p class="note lhelp">Ces prénoms ne te seront plus jamais proposés${S.mode==='duo'?', ni à '+esc(pname()):''}. Touche « Remettre » pour changer d'avis.</p>`+grp('Jamais',[...NV()].reverse(),{star:false,back:true}):`<p class="note">Aucun prénom écarté pour toujours. Touche « Jamais » sur une carte pour qu'un prénom ne revienne plus.</p>`}
+ else if(lt==='m'){const m=matches();h+=m.length?grp('Vos oui communs',m,{star:false}):`<p class="note">Aucun prénom commun pour l'instant. Les matchs apparaissent dès que ${esc(pname())} a voté.</p>`}
  else if(!yesOf(v).length)h+=`<div class="empty">${pic()}<div class="h1">Ta liste dort encore</div><p>Swipe quelques prénoms : tes oui et tes coups de cœur viendront ici.</p><button class="btn" data-tab="swipe" style="max-width:260px;margin:0 auto">${ic('swipe',20)} Commencer à swiper</button></div>`;
  else if(lt==='hearts')h+=hearts.length?grp('En finale',hearts,{del:true}):`<p class="note">Aucun coup de cœur. Touche le cœur d'un prénom pour l'envoyer en finale.</p>`;
  else h+=grp('En finale',hearts,{del:true})+grp('Autres oui',others,{del:true});
@@ -368,7 +375,7 @@ function record(n,t,k){const s=ses(),v=cur(),prev=v.votes[n];v.votes[n]=t;const 
  if(k==='swipe')s.round.cnt++;
  if(S.mode==='duo'&&t!=='n'&&prev!=='y'&&prev!=='h'){const other=s.who==='A'?partnerSets().y:new Set(yesOf(s.V.A));if(other.has(n)){if(s.who==='A'&&lastM)lastM.add(n);setTimeout(()=>toast('C\'est un match : '+n),360)}}}
 function undo(){if(lock)return;const s=ses(),v=cur(),h=v.hist.pop();if(!h)return;
- if(h.prev)v.votes[h.n]=h.prev;else delete v.votes[h.n];
+ if(h.prev)v.votes[h.n]=h.prev;else delete v.votes[h.n];if(h.nv)nvDel(h.n);
  if(h.k==='swipe'&&s.round.n===h.r)s.round.cnt=Math.max(0,s.round.cnt-1);
  if(h.k==='tri'&&s.tri)s.tri.i=h.pi||0;
  toast('Annulé : '+h.n);save();render()}
@@ -376,9 +383,11 @@ let enterNext=false;
 function vote(t){const dk=deck();if(lock||!dk.length)return;const s=ses();if(!s.tri&&s.round.cnt>=s.round.size)return;lock=true;
  {const f=document.activeElement;keepF=f&&f.dataset&&f.dataset.vote?`[data-vote="${f.dataset.vote}"]`:null} document.querySelectorAll('[data-vote],[data-a=undo]').forEach(b=>b.disabled=true);
  try{navigator.vibrate&&navigator.vibrate(10)}catch(e){}
- const n=dk[0].n,el=$('#top');enterNext=true;if(el){el.style.transform='';{const g=document.querySelector('.deck .ghost');if(g){g.style.transition='';g.style.transform='none';g.style.opacity='1'}}el.classList.add(t==='n'?'go-l':t==='h'?'go-u':'go-r')}
- setTimeout(()=>{if(s.tri)record(n,t==='y'?(cur().votes[n]==='h'?'h':'y'):t,'tri');else if(!cur().votes[n])record(n,t,'swipe');save();lock=false;render()},matchMedia('(prefers-reduced-motion:reduce)').matches?0:320)}
-function setVote(n,t){const v=cur();if(v.votes[n]===t)return;record(n,t,'edit');save();render()}
+ const n=dk[0].n,el=$('#top');enterNext=true;if(el){el.style.transform='';{const g=document.querySelector('.deck .ghost');if(g){g.style.transition='';g.style.transform='none';g.style.opacity='1'}}el.classList.add(t==='x'?'go-d':t==='n'?'go-l':t==='h'?'go-u':'go-r')}
+ setTimeout(()=>{const tt=t==='x'?'n':t;if(s.tri)record(n,tt==='y'?(cur().votes[n]==='h'?'h':'y'):tt,'tri');else if(!cur().votes[n])record(n,tt,'swipe');
+  if(t==='x'){nvAdd(n);const h=cur().hist[cur().hist.length-1];if(h&&h.n===n)h.nv=1;toastAct('Plus jamais proposé : '+n,'Annuler',()=>undo())}save();lock=false;render()},matchMedia('(prefers-reduced-motion:reduce)').matches?0:320)}
+function setVote(n,t){const v=cur();if(t!=='n'&&NV().includes(n)){nvDel(n);if(v.votes[n]===t){save();render();return}}if(v.votes[n]===t)return;record(n,t,'edit');save();render()}
+function setNever(n,on){if(on){nvAdd(n);const v=cur();if(v.votes[n]!=='n')record(n,'n','edit')}else nvDel(n);save();render()}
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.remove('act');e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2000)}
 /* Message avec un bouton (ex. Annuler), affiché un peu plus longtemps */
 function toastAct(t,label,fn){const e=$('#toast');e.innerHTML=`<span>${esc(t)}</span><button type="button">${esc(label)}</button>`;e.classList.add('on','act');
@@ -394,7 +403,7 @@ function closeSheet(){const s=$('#sh');if(!s.classList.contains('open'))return;s
 $('.scrim').onclick=closeSheet;$('.x').onclick=closeSheet;
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet();
  if($('#sh').classList.contains('open')||!S||UI.stage||!S.started||S.tab!=='swipe'||/INPUT/.test(document.activeElement.tagName))return;
- if(e.key==='ArrowLeft')vote('n');if(e.key==='ArrowRight')vote('y');if(e.key==='ArrowUp')vote('h');if(e.key==='Backspace')undo()});
+ if(e.key==='ArrowLeft')vote('n');if(e.key==='ArrowRight')vote('y');if(e.key==='ArrowUp')vote('h');if(e.key==='ArrowDown')vote('x');if(e.key==='Backspace')undo()});
 {let y0=null;const g=$('.grip'),p=$('.pane');g.addEventListener('pointerdown',e=>{y0=e.clientY;g.setPointerCapture(e.pointerId);p.style.transition='none'});
  g.addEventListener('pointermove',e=>{if(y0!==null)p.style.transform=`translateY(${Math.max(0,e.clientY-y0)}px)`});
  const up=e=>{if(y0===null)return;p.style.transition='';const d=e.clientY-y0;y0=null;if(d>80)closeSheet();else p.style.transform=''};g.addEventListener('pointerup',up);g.addEventListener('pointercancel',up)}
@@ -431,11 +440,11 @@ function fiche(n){const x=BY[n];const v=cur().votes[n];const sib=x.o?D.filter(y=
  ${proches(x).length?`<div class="gl">Proches</div><p style="margin:0 4px">${proches(x).map(esc).join(' · ')}</p>`:''}
  ${sib.length?`<div class="gl">Même origine</div><p style="margin:0 4px">${sib.map(esc).join(' · ')}</p>`:''}
  ${harmony(x)}
- <div class="gl">Ta réponse${S.mode==='duo'?' ('+esc(whoName(ses().who))+')':''}</div>${seg('fv',[['n','Non'],['y','Oui'],['h','Coup de cœur']],v||'')}
+ <div class="gl">Ta réponse${S.mode==='duo'?' ('+esc(whoName(ses().who))+')':''}</div>${seg('fv',[['x','Jamais'],['n','Non'],['y','Oui'],['h','Cœur']],nvSet().has(n)?'x':v||'')}${nvSet().has(n)&&!NV().includes(n)?`<p class="note">${esc(pname())} a mis « Jamais » sur ce prénom.</p>`:''}
  <p class="note"><b>Officiel</b> : naissances et rangs du fichier des prénoms de l'INSEE (édition 2026, naissances de 1900 à 2025, nombres arrondis par l'INSEE). <b>Estimé</b> : sens, origine et syllabes, d'après les étymologies usuelles.</p>`,el=>{const c=el.querySelector('#chart'),f=el.querySelector('#facts');
   loadYears().then(Y=>{const d=Y[x.i];if(!d||!c.isConnected)return;drawBars(c,d.slice(4),x);
    const [tot,pc,fy,gp]=d;f.innerHTML=`<div class="fld"><span>Nés depuis 1900</span><b>${fmt(tot)}</b></div>${x.py?`<div class="fld"><span>Année record</span><b>${x.py} · ${bb(pc)}</b></div>`:''}${fy>1900?`<div class="fld"><span>Premières naissances</span><b>${fy}</b></div>`:''}${x.x?`<div class="fld"><span>Répartition</span><b>${gp} % filles · ${100-gp} % garçons</b></div>`:''}`}).catch(()=>{c.innerHTML='<p class="note">Courbe indisponible hors connexion.</p>'});
-  el.onclick=e=>{const b=e.target.closest('[data-seg=fv]');if(!b)return;setVote(n,b.dataset.v);fiche(n)}})}
+  el.onclick=e=>{const b=e.target.closest('[data-seg=fv]');if(!b)return;if(b.dataset.v==='x')setNever(n,true);else setVote(n,b.dataset.v);fiche(n)}})}
 function filters(){const s=ses(),f=s.filt;
  const cnt=()=>{const p=pool(),v=cur().votes;return[p.length,p.filter(x=>!v[x.n]).length]};
  const chips=(id,arr,val,lab)=>`<div class="chips">${arr.map(v=>`<button data-seg="${id}" data-v="${esc(v)}" aria-pressed="${val===v}">${lab?lab(v):esc(v)}</button>`).join('')}</div>`;
@@ -629,6 +638,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-tab],[data
  else if(a==='star'){const v=cur();setVote(n,v.votes[n]==='h'?'y':'h')}
  else if(a==='remove'){const prev=cur().votes[n],li=t.closest('.li');const done=()=>{setVote(n,'n');toastAct(n+' supprimé','Annuler',()=>{setVote(n,prev||'y')})};
   if(li&&!matchMedia('(prefers-reduced-motion:reduce)').matches){li.style.height=li.offsetHeight+'px';li.classList.add('gone');requestAnimationFrame(()=>{li.style.height='0px'});setTimeout(done,260)}else done()}
+ else if(a==='unnever'){setNever(n,false);toastAct(n+' pourra revenir','Annuler',()=>setNever(n,true))}
  else if(a==='qmore'){qMax+=40;render()}
  else if(a==='nextround'){const s=ses();s.round={n:s.round.n+1,size:s.round.size,cnt:0};save();render()}
  else if(a==='tri'){const s=ses(),v=cur();s.tri={q:yesOf(v).sort((x,y)=>(v.votes[x]==='h')-(v.votes[y]==='h')),i:0};S.tab='swipe';save();render()}
@@ -687,7 +697,7 @@ async function dropDuoDoc(){if(!db||!uid)return;try{await db.doc('duo/'+uid).del
 let lastDuo='',duoErr=false;
 async function pushDb(){if(!db||!uid)return;
  try{await db.collection('data/users/'+uid).doc('state-'+S.dev).set({json:JSON.stringify(S),at:S.at})}catch(e){}
- if(S.mode==='duo'){const a=S.sess.duo.V.A,o={code:duoCode(),name:(S.moi||'Parent').slice(0,30),yes:yesOf(a),hearts:heartsOf(a),host:!S.joined,filt:JSON.stringify(S.sess.duo.filt),fam:S.sess.duo.fin.fam||''},k=JSON.stringify(o);
+ if(S.mode==='duo'){const a=S.sess.duo.V.A,o={code:duoCode(),name:(S.moi||'Parent').slice(0,30),yes:yesOf(a),hearts:heartsOf(a),never:NV().slice(-3000),host:!S.joined,filt:JSON.stringify(S.sess.duo.filt),fam:S.sess.duo.fin.fam||''},k=JSON.stringify(o);
   if(k===lastDuo)return;try{await db.doc('duo/'+uid).set(Object.assign(o,{at:Date.now()}));lastDuo=k;if(duoErr){duoErr=false;render()}}catch(e){console.warn('duo',e);if(!duoErr){duoErr=true;render()}}}}
 let lastM=null;
 function startSync(){if(unsub){try{unsub()}catch(e){}unsub=null}remote={};lastDuo='';lastM=null;famSync();if(!db||!uid||S.mode!=='duo')return;
@@ -695,7 +705,7 @@ function startSync(){if(unsub){try{unsub()}catch(e){}unsub=null}remote={};lastDu
  const tok=++syncTok;pushDb().then(()=>{if(tok===syncTok)listen(tok)})}
 let syncTok=0;
 function listen(tok){if(unsub){try{unsub()}catch(e){}unsub=null}
- try{unsub=(q=>q.limit?q.limit(8):q)(db.collection('duo').where('code','==',duoCode())).onSnapshot(sn=>{remote={};sn.docs.forEach(d=>{if(d.id!==uid){const o=d.data()||{};const L=a=>Array.isArray(a)?a.filter(n=>typeof n==='string'&&BY[n]):[];remote[d.id]={name:String(o.name||'Partenaire').slice(0,30),yes:L(o.yes),hearts:L(o.hearts)};
+ try{unsub=(q=>q.limit?q.limit(8):q)(db.collection('duo').where('code','==',duoCode())).onSnapshot(sn=>{remote={};sn.docs.forEach(d=>{if(d.id!==uid){const o=d.data()||{};const L=a=>Array.isArray(a)?a.filter(n=>typeof n==='string'&&BY[n]):[];remote[d.id]={name:String(o.name||'Partenaire').slice(0,30),yes:L(o.yes),hearts:L(o.hearts),never:L(o.never)};
    if(S.joined&&o.host&&!S.sess.duo.adopted&&typeof o.filt==='string'){try{const f=JSON.parse(o.filt);if(f&&typeof f==='object'){S.sess.duo.filt=Object.assign(FILT(),f);S.sess.duo.adopted=true;poolCache.key='';save()}}catch(e){}}}});
   const now=matches();if(!lastM){const seen=new Set(S.seenM||[]),nw=now.filter(n=>!seen.has(n));if(S.seenM&&nw.length)setTimeout(()=>toast(nw.length===1?'Pendant ton absence, un nouveau match : '+nw[0]:'Pendant ton absence, '+nw.length+' nouveaux matchs : '+nw.slice(0,3).join(', ')+(nw.length>3?'…':'')),900)}
   if(lastM){const nw=now.filter(n=>!lastM.has(n));if(nw.length){const msg=nw.length===1?'C\'est un match : '+nw[0]:nw.length+' nouveaux prénoms en commun';toast(msg);bumpTitle(nw.length);localNotif('Petit Nom',nw.length===1?pname()+' a aussi dit oui à '+nw[0]:msg+' : '+nw.slice(0,3).join(', '))}}lastM=new Set(now);if(remote&&Object.keys(remote).length){S.seenM=now;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}try{navigator.setAppBadge&&(now.length?navigator.setAppBadge(now.length):navigator.clearAppBadge())}catch(e){}
