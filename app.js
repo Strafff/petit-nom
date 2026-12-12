@@ -309,7 +309,7 @@ function vFin(){const s=ses(),f=s.fin;
   const SP=[[1,14,14],[90,8,18],[95,62,12],[-1,78,10]];const wk='W'+x.n+r.played.length,wnew=wk!==finKey;finKey=wk;
   return`<div class="winwrap${wnew?' f-win':''}">${wnew?confetti():''}${ILL.ribbon(S.mode==='duo'?'Votre prénom':'Ton prénom')}<div style="position:relative">${SP.map(([l,t,z])=>`<span class="sp" style="left:${l}%;top:${t}%">${ILL.shape('star',z,'var(--star)')}</span>`).join('')}<div class="card ${x.s}" style="padding:22px 16px 20px">${ILL.deco()}<div class="ctop"><span class="badge">${sexLabel(x)}</span><span style="display:flex;align-items:center;gap:8px">${esc(x.o||x.pop)}${sayBtn(x.n)}</span></div>
    <div class="nm" style="${nmStyle(x.n,84)}">${esc(x.n)}</div><div class="sens">${x.m?'« '+esc(x.m)+' »':esc(peakLabel(x))}</div><div class="rule">${esc(withNom(x.n))}</div></div></div></div>
-   <div class="two"><button class="btn alt" data-a="shareimg" data-n="${esc(x.n)}">${ic('share',18)} Partager</button><button class="btn" data-a="choose" data-n="${esc(x.n)}">${chosen?'Choisi':'Choisir '+esc(x.n)}</button></div>
+   <div class="two"><button class="btn alt" data-a="shareimg" data-n="${esc(x.n)}">${ic('share',18)} Créer l'affiche</button><button class="btn" data-a="choose" data-n="${esc(x.n)}">${chosen?'Choisi':'Choisir '+esc(x.n)}</button></div>
    <div class="gl">Classement</div><div class="grp">${rank.map((n,i)=>`<div class="li"><div class="in"><span class="rk">${i+1}</span>${av(BY[n])}<div class="tx"><div class="n">${esc(n)}</div><div class="d">${i===0?'<span class="lead">Gagnant</span> · ':''}${i<N-1?'Préféré à '+(N-1-i>1?(N-1-i)+' prénoms':rank[N-1]):'Dernier de ta sélection'}</div></div>${i?'':`<span class="star on" aria-hidden="true">${ILL.shape('star',22,'var(--star)')}</span>`}</div></div>`).join('')}</div>
    ${famUI(rank)}<div class="links"><button data-a="finundo" ${r.played.length?'':'disabled'}>Duel précédent</button><button data-a="finreset">Rejouer la finale</button></div>`}
  const i=r.played.length;const[a,b]=r.cur.map(n=>BY[n]);const dk=r.cur.join('|'),fresh=dk!==finKey,prev=finKey.split('|');finKey=dk;
@@ -510,44 +510,24 @@ function checkHash(){const fv=/^#vote-([A-Z0-9]{8})$/.exec(location.hash||'');if
 window.addEventListener('hashchange',checkHash);
 
 /* image du gagnant */
-async function winnerImage(x){const W=1080,H=1350,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
- const cs=getComputedStyle($('#mn')),get=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
- const probe=document.createElement('div');probe.className='card '+x.s;probe.style.cssText='position:absolute;left:-999px';document.body.appendChild(probe);const pc=getComputedStyle(probe);const cb=pc.backgroundColor,bd=pc.borderTopColor,ink=pc.color;
- const b2=document.createElement('span');b2.className='badge';probe.appendChild(b2);const bb=getComputedStyle(b2).backgroundColor,bi=getComputedStyle(b2).color;probe.remove();
- try{await document.fonts.load('900 160px Nunito');await document.fonts.load('700 44px Nunito')}catch(e){}
- g.fillStyle=getComputedStyle(document.body).backgroundColor;g.fillRect(0,0,W,H);
- const rr=(x0,y0,w,h,r)=>{g.beginPath();g.moveTo(x0+r,y0);g.arcTo(x0+w,y0,x0+w,y0+h,r);g.arcTo(x0+w,y0+h,x0,y0+h,r);g.arcTo(x0,y0+h,x0,y0,r);g.arcTo(x0,y0,x0+w,y0,r);g.closePath()};
- g.fillStyle=getComputedStyle($('#mn')).color;g.textAlign='center';g.font='800 40px '+cs.fontFamily;g.fillText((S.mode==='duo'?'NOTRE':'MON')+' PRÉNOM',W/2,170);
- rr(90,230,900,820,80);g.fillStyle=cb;g.fill();g.lineWidth=5;g.strokeStyle=bd;g.stroke();
- g.fillStyle=bb;rr(150,290,x.x?200:(x.s==='f'?170:210),64,32);g.fill();g.fillStyle=bi;g.font='800 30px '+cs.fontFamily;g.textAlign='left';g.fillText(sexLabel(x),178,333);
- /* v2.9 : illustrations (nuages, étoiles, cœurs), sens complet sur plusieurs lignes, nom de famille seulement s'il existe */
- const P={cl:new Path2D('M22 58a17 17 0 0 1 1-34 24 24 0 0 1 45-8 19 19 0 0 1 30 14 15 15 0 0 1-4 28z'),st:new Path2D('M12 1c1 6.2 4.8 10 11 11-6.2 1-10 4.8-11 11-1-6.2-4.8-10-11-11 6.2-1 10-4.8 11-11z'),ht:new Path2D('M12 21s-8.5-5.2-8.5-11.3A4.8 4.8 0 0 1 12 6.8a4.8 4.8 0 0 1 8.5 2.9C20.5 15.8 12 21 12 21z'),mo:new Path2D('M16 2a10 10 0 1 0 7 17A11.5 11.5 0 0 1 16 2z')};
- const draw=(k,x0,y0,sc,col,al=1)=>{g.save();g.globalAlpha=al;g.translate(x0,y0);g.scale(sc,sc);g.fillStyle=col;g.fill(P[k]);g.restore()};
- const col=v=>{const sp=document.createElement('span');sp.style.cssText='position:absolute;left:-999px;color:var('+v+')';document.body.appendChild(sp);const c=getComputedStyle(sp).color;sp.remove();return c};
- const star=col('--star'),love=col('--love'),yes=col('--yes'),msoft=col('--m-soft'),fsoft=col('--f-soft');
- 
- [[60,90,1.3,.5],[960,120,1.1,.55],[1000,1120,1.4,.5],[50,1180,1,.45],[520,1260,.8,.4],[880,1270,.9,.45],[140,1290,.7,.4]].forEach(([x0,y0,sc,al])=>draw('st',x0,y0,sc,star,al));
- draw('cl',-30,1080,3.2,msoft,.9);draw('cl',760,1110,2.6,fsoft,.9);draw('mo',940,40,3,star,.9);
- draw('ht',W/2-250,126,1.7,love);draw('ht',W/2+210,126,1.7,yes);
- draw('cl',800,190,1.9,fsoft);draw('st',140,980,2.2,star);draw('st',930,700,1.4,star);
- g.textAlign='center';g.fillStyle=ink;let fs=200;g.font=`900 ${fs}px ${SF}`;while(g.measureText(x.n).width>780&&fs>80){fs-=8;g.font=`900 ${fs}px ${SF}`}g.fillText(x.n,W/2,590);
- const sens=x.m?'« '+x.m+' »':peakLabel(x);let sz=46;g.font=`700 ${sz}px ${SF}`;
- const wrap=t=>{const w=t.split(' '),L=[];let l='';for(const m of w){const tt=l?l+' '+m:m;if(g.measureText(tt).width>760&&l){L.push(l);l=m}else l=tt}if(l)L.push(l);return L};
- let L=wrap(sens);if(L.length>3){sz=38;g.font=`700 ${sz}px ${SF}`;L=wrap(sens)}if(L.length>4){L=L.slice(0,4);L[3]=L[3].replace(/\s*\S*$/,'')+'…'}
- L.forEach((l,i)=>g.fillText(l,W/2,680+i*(sz+12)));
- const y2=Math.max(830,680+L.length*(sz+12)+40);
- const facts=[x.fe?'Fête '+feLabel(x).replace(/^Fête\s*:?\s*/i,''):'',x.o?'Origine '+x.o.toLowerCase():'',x.c25?fmt(x.c25)+' bébés en 2025':''].filter(Boolean).slice(0,2).join(' · ');
- g.strokeStyle=bd;g.lineWidth=3;g.beginPath();g.moveTo(180,y2-60);g.lineTo(900,y2-60);g.stroke();
- if(S.nom){g.font='800 54px '+SF;g.fillText(withNom(x.n),W/2,y2+10)}else if(facts){g.font='700 38px '+cs.fontFamily;g.fillText(facts,W/2,y2)}
- g.fillStyle=get('--t2')||'#76574A';g.font='700 38px '+cs.fontFamily;g.fillText('Choisi avec petit nom.',W/2,1215);
- return new Promise(r=>c.toBlob(r,'image/png'))}
-async function shareImage(n){const x=BY[n];let blob=null;try{blob=await winnerImage(x)}catch(e){}
- const text=`${S.mode==='duo'?'Notre':'Mon'} prénom préféré : ${withNom(x.n)}${x.m?', « '+x.m+' »':''}. Choisi avec Petit Nom.`;
- if(blob){const file=new File([blob],'petit-nom-'+norm(x.n)+'.png',{type:'image/png'});
+/* v3.0 : affiche du prénom gagnant (poster.js) : téléphone, A5 ou A4 à 300 dpi, image et PDF, toujours en couleurs papier */
+function posterData(x){const yr=(typeof YRS!=='undefined'&&YRS&&YRS[x.n])||null,who=S.mode==='duo'?[S.moi,S.partner||pname()].filter(v=>v&&v!=='Partenaire'&&v!=='Parent'):[S.moi].filter(Boolean);
+ return{name:x.n,sex:x.x?'x':x.s,meaning:x.m||'',origin:x.o||'',fete:x.fe?feLabel(x):'',births:x.c25?fmt(x.c25)+(x.c25>1?' naissances':' naissance'):'',total:yr&&yr[0]?fmt(yr[0])+' naissances':'',full:S.nom?withNom(x.n):'',by:who.join(' & '),duo:S.mode==='duo',date:new Date()}}
+async function winnerImage(x,fk='phone'){const c=await PNPoster.draw(posterData(x),fk);return PNPoster.blob(c,'image/png')}
+async function shareImage(n){const x=BY[n];if(!x)return;try{await loadYears()}catch(e){}
+ const text=`${S.mode==='duo'?'Notre':'Mon'} prénom préféré : ${withNom(x.n)}${x.m?', « '+x.m+' »':''}. Choisi avec Petit Nom.`,base='petit-nom-'+norm(x.n).replace(/[^a-z0-9]+/g,'-');
+ if(typeof PNPoster==='undefined'){shareText(text,'Texte copié');return}
+ let fk='phone',cv=null,url='';
+ const render=async el=>{const im=el.querySelector('.shareimg');im.style.opacity=.4;cv=await PNPoster.draw(posterData(x),fk);const b=await PNPoster.blob(cv,'image/jpeg',.9);if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(b);im.src=url;im.style.opacity=1;im.style.aspectRatio=cv.width+'/'+cv.height;
+  el.querySelectorAll('.seg button').forEach(bt=>bt.setAttribute('aria-pressed',bt.dataset.f===fk));const F=PNPoster.FMT[fk];el.querySelector('.pinfo').textContent=fk==='phone'?'Format téléphone, 4:5, idéal pour les messages':'Impression '+F.label+' ('+F.mm+'), 300 dpi, '+cv.width+' × '+cv.height+' px'};
+ const give=async(blob,name,type)=>{const file=new File([blob],name,{type});
   try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],text});return}}catch(e){if(e&&e.name==='AbortError')return}
-  const url=URL.createObjectURL(blob);sheet(`<h2 class="h1" style="margin-top:4px">Partager ${esc(x.n)}</h2><img class="shareimg" src="${url}" alt="Carte du prénom ${esc(x.n)}"><p class="note" style="text-align:center">Appuie longuement sur l'image pour l'enregistrer ou l'envoyer.</p><div class="two"><button class="btn alt" data-a="cimg">Copier l'image</button><button class="btn" data-a="ctxt">Copier le texte</button></div>`,
-   el=>el.onclick=async e=>{if(e.target.closest('[data-a=ctxt]'))copy(text,'Texte copié');if(e.target.closest('[data-a=cimg]')){try{await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]);toast('Image copiée')}catch(er){toast('Copie d\'image impossible ici : appuie longuement sur l\'image')}}});return}
- shareText(text,'Texte copié')}
+  const a=document.createElement('a'),u=URL.createObjectURL(blob);a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('Fichier enregistré')};
+ sheet(`<h2 class="h1" style="margin-top:4px">L'affiche de ${esc(x.n)}</h2><div class="seg" role="group" aria-label="Format">${['phone','a5','a4'].map(k=>`<button data-f="${k}" aria-pressed="${k===fk}">${PNPoster.FMT[k].label}</button>`).join('')}</div><img class="shareimg poster" alt="Affiche du prénom ${esc(x.n)}"><p class="note pinfo" style="text-align:center"></p><button class="btn" data-a="pimg">${ic('share',18)} Partager l'image</button><div class="two" style="margin-top:10px"><button class="btn alt" data-a="ppdf">Télécharger le PDF</button><button class="btn alt" data-a="ctxt">Copier le texte</button></div><p class="note" style="text-align:center">Le PDF A5 ou A4 est prêt à imprimer chez soi ou chez un imprimeur, sans marges à régler.</p>`,
+  el=>{render(el);el.onclick=async e=>{const f=e.target.closest('[data-f]');if(f){fk=f.dataset.f;render(el);return}
+   if(e.target.closest('[data-a=ctxt]'))copy(text,'Texte copié');
+   if(e.target.closest('[data-a=pimg]')&&cv){const b=await PNPoster.blob(cv,'image/png');give(b,base+(fk==='phone'?'':'-'+fk)+'.png','image/png')}
+   if(e.target.closest('[data-a=ppdf]')&&cv){let c2=cv,k=fk;if(k==='phone'){k='a5';c2=await PNPoster.draw(posterData(x),k)}const b=await PNPoster.pdf(c2,k,'Petit Nom - '+x.n);give(b,base+'-'+k+'.pdf','application/pdf')}}})}
 
 /* ---------- Accueil animé + réglage de la partie ---------- */
 const UI={stage:null,ready:false,pct:0};
