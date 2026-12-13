@@ -244,7 +244,7 @@ function vSwipe(){const s=ses(),c=counts(),dk=deck();let h='';
    return h+`<div class="sum">${pic('medal')}<div class="big">Manche ${r.n} terminée</div><div class="stats"><div><b>${r.size}</b><span>vus</span></div><div><b>${ys}</b><span>oui</span></div><div><b>${hs}</b><span>${hs>1?'coups de cœur':'coup de cœur'}</span></div></div>
    <div class="stack3"><button class="btn" data-a="nextround">Manche ${r.n+1}</button><button class="btn alt" data-a="tri" ${c.yes<2?'disabled':''}>${ic('sort',18)} Trier mes ${c.yes} oui</button><button class="btn alt" data-tab="list">Voir ma liste</button></div>
    <p class="note">Le tri repasse tes oui un par un : garde, mets en coup de cœur ou retire.</p></div>`}
-  if(!left)return h+`<div class="empty">${pic()}<div class="h1">Tu as tout vu</div><p>${p.length?'Tous les prénoms de ce filtre ont reçu une réponse.':'Aucun prénom ne correspond à ces filtres.'}</p><div class="two"><button class="btn alt" data-a="filters">Changer les filtres</button><button class="btn" data-tab="list">Voir ma liste</button></div></div>`}
+  if(!left)return h+`<div class="empty">${pic()}<div class="h1">Tu as tout vu</div><p>${p.length?'Tous les prénoms de ce filtre ont reçu une réponse.':'Aucun prénom ne correspond à ces filtres.'}</p><div class="two">${p.length?`<button class="btn alt" data-a="filters">Changer les filtres</button>`:D.length?`<button class="btn alt" data-a="fltall">Tout remettre</button>`:`<button class="btn alt" data-a="hardreload">Recharger l'app</button>`}<button class="btn" data-tab="list">Voir ma liste</button></div></div>`}
  const x=dk[0],g=dk[1];h+=`<div class="deck">${g?card(g,'ghost'):''}<div class="top" id="top">${card(x)}</div></div>`;
  h+=`<div class="acts"><button class="s" data-a="undo" ${cur().hist.length?'':'disabled'}><span class="c">${ic('undo',20)}</span>Annuler</button>
  <button class="l" data-vote="n"><span class="c">${ic('no',26)}</span>${s.tri?'Retirer':'Non'}</button>
@@ -594,18 +594,20 @@ function styBlock(attr,f){normF(f);const L=styL(f),sub=subL(f),base={...f,sty:'a
  const desc=!L.length?`<b>Tous les styles.</b> Touche un ou plusieurs styles pour resserrer la sélection. Tu peux en combiner plusieurs.`:L.length===1?(()=>{const o=STY_O.find(o=>o[0]===L[0]);return`<b>${o[1]}</b> : ${o[2].charAt(0).toLowerCase()+o[2].slice(1)}.`})():`<b>${L.map(k=>STY_S[k]).join(' + ')}</b> : les prénoms d’au moins un de ces styles.`;
  const ex=L.length?D.filter(x=>passes(x,{...base,sty:f.sty,sub:f.sub})).sort((a,b)=>b.c25-a.c25).slice(0,3).map(x=>esc(x.n)):[];
  return`<div class="stg">${tiles}</div>${subs}<p class="sd">${desc}${ex.length?` <span class="exs">${ex.join(', ')}…</span>`:''}</p>`}
-function vSetup2(){const s=ses(),f=s.filt,p=pool(),v=cur().votes,left=p.filter(x=>!v[x.n]).length;normF(f);
+function vSetup2(){const s=ses(),f=s.filt,p=pool(),v=UI.newGame?{}:cur().votes,z=nvSet(),left=p.filter(x=>!v[x.n]&&!z.has(x.n)).length;normF(f);
+ /* v3.5 : filtres réglés ailleurs (initiale, longueur, origine, « seulement composés ») rappelés ici, sinon on peut arriver à 0 sans comprendre pourquoi */
+ const hid=[f.ini?'Initiale '+esc(f.ini):'',f.len==='c'?'Courts':f.len==='m'?'Moyens':f.len==='l'?'Longs':'',f.or!=='all'?'Origine '+esc(f.or):'',f.comp==='only'?'Seulement composés':''].filter(Boolean);
  const tile=(k,l,cl,pic)=>`<button class="sx ${cl}" data-su="sx" data-v="${k}" aria-pressed="${f.sx===k}">${pic}<b>${l}</b></button>`;
  const cnt=(id,k)=>{const g={...f,[id]:k};return D.filter(x=>passes(x,g))};
  const ex=arr=>arr.slice().sort((a,b)=>b.c25-a.c25).slice(0,3).map(x=>esc(x.n)).join(', ');
  const hd=(n,t,id)=>`<div class="sh2"><span class="num">${n}</span><h2>${t}</h2>${id?`<button class="any" data-su="${id}" data-v="all" aria-pressed="${f[id]==='all'}">Peu importe</button>`:''}</div>`;
  const prev=p.filter(x=>!v[x.n]).slice(0,4).map(x=>esc(x.n));
- return`<div class="setup su2">${suHead(2,'Quels prénoms&nbsp;?','Affine ta sélection, tu pourras tout changer ensuite.')}
+ return`<div class="setup su2">${suHead(2,'Quels prénoms&nbsp;?','Affine ta sélection, tu pourras tout changer ensuite.')}${hid.length?`<p class="su-hid">Aussi filtré : ${hid.join(' · ')} <button class="lnk" data-a="suhid">Retirer</button></p>`:''}
  <section class="sb">${hd(1,'Pour')}<div class="sxs">${tile('f','Une fille','f',ILL.shape('heart',30,'currentColor'))}${tile('m','Un garçon','m',ILL.shape('cloud',38,'currentColor'))}${tile('all','Les deux','b',ILL.shape('star',30,'var(--star)'))}</div></section>
  <section class="sb">${hd(2,'Style','sty')}${styBlock('data-su',f)}</section>
  <section class="sb">${hd(3,'Options')}<div class="opt2"><div class="row"><span><b>Prénoms par manche</b><small>Un bilan à la fin de chacune</small></span>${seg2('size',[['20','20'],['50','50'],['100','100']],String(s.round.size))}</div>${swComp('data-su',f)}</div></section>
- <div class="su-foot"><div class="su-count"><b>${fmt(left)}</b> prénoms à découvrir${prev.length?`<small>${prev.join(' · ')}…</small>`:''}</div>
- <button class="btn su-go" data-a="sudone" ${left?'':'disabled'}>${left?"C'est parti !":'Aucun prénom, élargis tes choix'}</button></div></div>`}
+  <div class="su-foot"><div class="su-count"><b>${fmt(left)}</b> prénoms à découvrir${prev.length?`<small>${prev.join(' · ')}…</small>`:''}</div>
+ ${left?`<button class="btn su-go" data-a="sudone">C'est parti !</button>`:D.length?`<button class="btn su-go" data-a="suall">Aucun prénom : tout remettre</button>`:`<button class="btn su-go" data-a="hardreload">Recharger l'app</button>`}</div></div>`}
 function seg2(id,opts,val){return`<div class="seg" role="group">${opts.map(([k,l])=>`<button data-su="${id}" data-v="${k}" aria-pressed="${val===k}">${l}</button>`).join('')}</div>`}
 function renderStage(){document.body.classList.add('staged');patBg(UI.stage==='splash'?'soft':'');const hd=$('#hd'),tb=$('#tb'),m=$('#mn');hd.style.display='none';hd.innerHTML='';tb.style.display='none';
  m.innerHTML=UI.stage==='splash'?vSplash():UI.stage==='setup1'?vSetup1():vSetup2();if(UI.last===UI.stage&&UI.stage!=='splash')m.firstElementChild&&m.firstElementChild.classList.add('still');UI.last=UI.stage;m.scrollTop=0;$('#live').textContent='';
@@ -622,6 +624,8 @@ function stageClick(t){const a=t.dataset.a;
   sheet(`<h2 class="h1" style="margin-top:4px">Nouvelle partie&nbsp;?</h2><p style="color:var(--t2)">Ta partie en cours${c.yes?` (${pl(c.yes,'oui','oui')}${c.hearts?', dont '+pl(c.hearts,'coup de cœur','coups de cœur'):''})`:''} sera effacée, finale comprise. Tu repars de zéro avec de nouveaux réglages.</p><div class="two"><button class="btn alt" data-a="close">Garder ma partie</button><button class="btn" data-a="ok">Nouvelle partie</button></div>`,
    el=>el.onclick=e=>{if(e.target.closest('[data-a=close]'))closeSheet();if(e.target.closest('[data-a=ok]')){closeSheet();go()}});return true}
  if(a==='resume'){UI.newGame=false;UI.stage=null;render();return true}
+ if(a==='suhid'||a==='suall'){const s=ses(),f=s.filt;f.ini='';f.len='all';f.or='all';if(f.comp==='only')f.comp='all';if(a==='suall'){const k=f.comp;s.filt=Object.assign(FILT(),{comp:k==='no'?'no':'all'})}poolCache.key='';save();renderStage();return true}
+ if(a==='hardreload'){hardReload();return true}
  if(a==='sunext'){UI.stage='setup2';render();return true}
  if(a==='suback'){UI.stage=UI.stage==='setup2'?'setup1':'splash';render();return true}
  if(a==='sudone'){if(UI.newGame){const o=ses(),n=newSess();n.filt=o.filt;n.order=o.order;n.round.size=o.round.size;S.sess[S.mode]=n;poolCache.key='';UI.newGame=false;if(S.mode==='duo'){lastDuo='';famSync()}}UI.stage=null;S.started=true;S.tab='swipe';save();render();if(S.mode==='duo'&&!S.joined&&!Object.keys(remote).length)setTimeout(invite,350);return true}
@@ -633,7 +637,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-tab],[data
  if(t.dataset.seg){const v=t.dataset.v;if(t.dataset.seg==='lt')S.lt=v;if(t.dataset.seg==='who'){ses().who=v;poolCache.key=''}save();render();return}
  const a=t.dataset.a,n=t.dataset.n;
  if(a==='start'){UI.stage='setup1';render()}
- else if(a==='fiche')fiche(n);else if(a==='search')searchSheet();else if(a==='filters')filters();else if(a==='settings')settings();else if(a==='menu'){closeSheet();UI.stage='splash';render()}else if(a==='theme'){S.theme=isDark()?'light':'dark';save();render()}
+ else if(a==='fiche')fiche(n);else if(a==='search')searchSheet();else if(a==='filters')filters();else if(a==='fltall'){const s=ses();s.filt=Object.assign(FILT(),{comp:s.filt.comp==='no'?'no':'all'});poolCache.key='';save();render();toast('Filtres remis à zéro')}else if(a==='hardreload')hardReload();else if(a==='settings')settings();else if(a==='menu'){closeSheet();UI.stage='splash';render()}else if(a==='theme'){S.theme=isDark()?'light':'dark';save();render()}
  else if(a==='undo')undo();
  else if(a==='star'){const v=cur();setVote(n,v.votes[n]==='h'?'y':'h')}
  else if(a==='remove'){const prev=cur().votes[n],li=t.closest('.li');const done=()=>{setVote(n,'n');toastAct(n+' supprimé','Annuler',()=>{setVote(n,prev||'y')})};
@@ -790,6 +794,10 @@ async function connect(){const tm=setTimeout(()=>{if(dbState==='wait'){dbState='
 
 /* ---------- démarrage ---------- */
 /* v2.9 : service worker pour tout le monde sur la version hébergée (hors ligne + notifications) ; jamais dans claude.ai */
+/* v3.5 : secours si l'app semble vide : on oublie les copies gardées pour le hors-ligne et on recharge (la partie, elle, est gardée) */
+async function hardReload(){try{if(window.caches)for(const k of await caches.keys())if(k.startsWith('petit-nom-'))await caches.delete(k)}catch(e){}
+ try{if(navigator.serviceWorker)for(const r of await navigator.serviceWorker.getRegistrations())await r.update().catch(()=>{})}catch(e){}
+ location.replace(location.pathname+'?r='+Date.now()+location.hash)}
 function regSW(){try{if(HOSTED&&'serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(r=>{const L=[location.href.split('#')[0],...performance.getEntriesByType('resource').map(e=>e.name)].filter(u=>u.startsWith(location.origin)&&!/[?&]__/.test(u));r.active&&r.active.postMessage({cache:[...new Set(L),new URL('years.json',location.href).href]})}).catch(()=>{})}catch(e){}}
 async function boot(){regSW();
  UI.stage='splash';UI.ready=false;UI.pct=4;UI.t0=Date.now();
