@@ -168,7 +168,7 @@ function deck(){const s=ses(),v=cur().votes;
 function fltLabel(f){const p=[f.sx==='f'?'Filles':f.sx==='m'?'Garçons':'Filles et garçons'];
  if(f.sty!=='all')p.push(styL(f).map(k=>STY_S[k]).join(' + '));
  if(f.pop!=='all')p.push(f.pop);if(f.len!=='all')p.push({c:'Courts',m:'Moyens',l:'Longs'}[f.len]);
- if(f.or!=='all')p.push(f.or);if(norL(f).length)p.push(norL(f).length===1?'Sans '+norL(f)[0].toLowerCase():'Sans '+norL(f).length+' origines');if(f.ini)p.push('En '+f.ini);if(f.comp==='no')p.push('Sans composés');if(f.comp==='only')p.push('Composés');if(p.length===1)p.push('tous les styles');return p.join(' · ')}
+ if(f.or!=='all')p.push(f.or);if(norL(f).length)p.push(norL(f).length===1?'1 origine mise de côté':norL(f).length+' origines mises de côté');if(f.ini)p.push('En '+f.ini);if(f.comp==='no')p.push('Sans composés');if(f.comp==='only')p.push('Composés');if(p.length===1)p.push('tous les styles');return p.join(' · ')}
 function proches(x){const k=x.k.slice(0,3);let r=x.v.slice(0,2);
  if(r.length<2)r=r.concat(D.filter(y=>y!==x&&(y.s===x.s||y.x)&&y.k.startsWith(k)&&!r.includes(y.n)).slice(0,2-r.length).map(y=>y.n));
  if(r.length<2&&x.m)r=r.concat(D.filter(y=>y!==x&&y.m===x.m&&!r.includes(y.n)).slice(0,2-r.length).map(y=>y.n));return r.slice(0,2)}
@@ -462,7 +462,7 @@ function filters(){const s=ses(),f=s.filt;
  <div class="lbl">Longueur</div>${seg('len',[['all','Toutes'],['c','≤ 4'],['m','5–6'],['l','7 +']],f.len)}
  <div class="lbl">Ordre des cartes</div>${seg('order',[['mix','Selon tes goûts'],['pop','Populaires'],['rand','Au hasard']],s.order)}<p class="note">${(()=>{const t=tasteInfo(cur());return s.order!=='mix'?'Les cartes ne tiennent pas compte de tes réponses.':t.on?'Les prénoms proches de tes oui et de tes coups de cœur (origine, style, époque, longueur) passent en premier.':`Après ${12} réponses dont 3 oui, Petit Nom met en avant les prénoms proches de tes goûts (encore ${Math.max(12-t.n,3-t.pos,0)}).`})()}</p>
  <div class="lbl">Taille des manches</div>${seg('size',[['20','20'],['50','50'],['100','100']],String(s.round.size))}
- <div class="lbl">Origines à éviter</div><div class="chips">${OFAM.map(o=>`<button data-seg="norT" data-v="${esc(o)}" aria-pressed="${norL(f).includes(o)}">${norL(f).includes(o)?ic('ban',14)+' ':''}${esc(o)}</button>`).join('')}</div><p class="note">${norL(f).length?`Ces origines ne te seront plus proposées. <button class="lnk" data-seg="norT" data-v="">Tout réautoriser</button>`:'Touche une origine pour ne plus voir ses prénoms. Les prénoms d’origine inconnue restent proposés.'}</p>
+ <div class="lbl">Affiner par origine</div><p class="note" style="margin-top:0">Toutes les origines sont belles. Ce réglage sert seulement à accorder le prénom avec votre nom de famille, votre langue ou vos goûts.</p><div class="chips">${OFAM.map(o=>`<button data-seg="norT" data-v="${esc(o)}" aria-pressed="${norL(f).includes(o)}">${norL(f).includes(o)?ic('ban',14)+' ':''}${esc(o)}</button>`).join('')}</div><p class="note">${norL(f).length?`Ces origines sont mises de côté pour cette partie. <button class="lnk" data-seg="norT" data-v="">Tout réautoriser</button>`:'Touche une origine pour la mettre de côté. Les prénoms d’origine inconnue restent proposés.'}</p>
  <div class="lbl">Origine (prénoms avec sens)</div>${chips('or',['all',...ORIG],f.or,v=>v==='all'?'Toutes':esc(v))}
  <div class="lbl">Initiale</div><div class="chips az"><button data-seg="ini" data-v="" aria-pressed="${!f.ini}" style="width:auto;padding:0 12px">Toutes</button>${INI.map(l=>`<button data-seg="ini" data-v="${l}" aria-pressed="${f.ini===l}">${l}</button>`).join('')}</div>
  ${swComp('data-seg',f)}
@@ -604,7 +604,7 @@ function styBlock(attr,f){normF(f);const L=styL(f),sub=subL(f),base={...f,sty:'a
  return`<div class="stg">${tiles}</div>${subs}<p class="sd">${desc}${ex.length?` <span class="exs">${ex.join(', ')}…</span>`:''}</p>`}
 function vSetup2(){const s=ses(),f=s.filt,p=pool(),v=UI.newGame?{}:cur().votes,z=nvSet(),left=p.filter(x=>!v[x.n]&&!z.has(x.n)).length;normF(f);
  /* v3.5 : filtres réglés ailleurs (initiale, longueur, origine, « seulement composés ») rappelés ici, sinon on peut arriver à 0 sans comprendre pourquoi */
- const hid=[f.ini?'Initiale '+esc(f.ini):'',f.len==='c'?'Courts':f.len==='m'?'Moyens':f.len==='l'?'Longs':'',f.or!=='all'?'Origine '+esc(f.or):'',norL(f).length?'Origines évitées : '+norL(f).map(esc).join(', '):'',f.comp==='only'?'Seulement composés':''].filter(Boolean);
+ const hid=[f.ini?'Initiale '+esc(f.ini):'',f.len==='c'?'Courts':f.len==='m'?'Moyens':f.len==='l'?'Longs':'',f.or!=='all'?'Origine '+esc(f.or):'',norL(f).length?'Origines mises de côté : '+norL(f).map(esc).join(', '):'',f.comp==='only'?'Seulement composés':''].filter(Boolean);
  const tile=(k,l,cl,pic)=>`<button class="sx ${cl}" data-su="sx" data-v="${k}" aria-pressed="${f.sx===k}">${pic}<b>${l}</b></button>`;
  const cnt=(id,k)=>{const g={...f,[id]:k};return D.filter(x=>passes(x,g))};
  const ex=arr=>arr.slice().sort((a,b)=>b.c25-a.c25).slice(0,3).map(x=>esc(x.n)).join(', ');
