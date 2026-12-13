@@ -545,6 +545,11 @@ a.btn{text-decoration:none;display:flex;align-items:center;justify-content:cente
 .su-hid{margin:8px 0 0;font-size:14px;color:var(--t2)}.su-hid .lnk{background:none;border:0;padding:0 0 0 6px;color:var(--yes);font:inherit;font-weight:800;text-decoration:underline;cursor:pointer}
 
 .note .lnk{background:none;border:0;padding:0;color:var(--yes);font:inherit;font-weight:800;text-decoration:underline;cursor:pointer}
+.lk{display:inline-flex;align-items:center;gap:7px;margin-top:3px;padding:4px 11px 4px 9px;border-radius:999px;border:0;font:inherit;font-size:13px;font-weight:800;line-height:1.2;max-width:100%;cursor:pointer;background:var(--sunken);color:var(--t2)}
+.lk span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lk i{width:9px;height:9px;border-radius:50%;flex:none;background:currentColor;opacity:.55}
+.lk.on{background:light-dark(#E3F1DF,#24361F);color:light-dark(#2F6B2A,#A9D99F)}.lk.on i{background:light-dark(#3E8E36,#8FD184);opacity:1;box-shadow:0 0 0 3px light-dark(#3E8E3633,#8FD18433)}
+.lk.wait i{background:transparent;border:2px solid currentColor;animation:lkp 1.6s ease-in-out infinite}@keyframes lkp{50%{opacity:.2}}
+@media(prefers-reduced-motion:reduce){.lk.wait i{animation:none}}
 </style>
 <script>
 /* Fallback for browsers without CSS light-dark() (Safari < 17.5): rewrite the colours once. */
@@ -567,9 +572,9 @@ var re=/light-dark\(((?:[^(),]|\([^()]*\))+),((?:[^(),]|\([^()]*\))+)\)/g;
 <div id="sh" aria-hidden="true"><div class="scrim"></div><div class="pane" role="dialog" aria-modal="true"><div class="grip"><i></i></div><button class="x" aria-label="Fermer"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button><div id="shc"></div></div></div>
 <div id="toast" role="status"></div>
 <div id="live" class="sr" aria-live="polite"></div>
-<script src="qrcode.js?v=202612131240"></script><script src="ill.js?v=202612131240"></script><script src="poster.js?v=202612131240"></script>
-<script src="firebase-config.js?v=202612131240"></script>
-<script src="push.js?v=202612131240"></script>
-<script src="app.js?v=202612131240"></script>
+<script src="qrcode.js?v=202612131305"></script><script src="ill.js?v=202612131305"></script><script src="poster.js?v=202612131305"></script>
+<script src="firebase-config.js?v=202612131305"></script>
+<script src="push.js?v=202612131305"></script>
+<script src="app.js?v=202612131305"></script>
 </body>
 </html>
