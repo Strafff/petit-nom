@@ -248,7 +248,7 @@ function vSwipe(){const s=ses(),c=counts(),dk=deck();let h='';
  const x=dk[0],g=dk[1];h+=`<div class="deck">${g?card(g,'ghost'):''}<div class="top" id="top">${card(x)}</div></div>`;
  h+=`<div class="acts"><button class="s" data-a="undo" ${cur().hist.length?'':'disabled'}><span class="c">${ic('undo',20)}</span>Annuler</button>
  <button class="l" data-vote="n"><span class="c">${ic('no',26)}</span>${s.tri?'Retirer':'Non'}</button>
- <button class="s heart" data-vote="h"><span class="c">${icf('heart',24)}</span>Coup de cœur</button>
+ <button class="s heart" data-vote="h"><span class="c">${icf('heart',24)}</span>Cœur</button>
  <button class="l yes" data-vote="y"><span class="c">${ic('yes',30,2.6)}</span>${s.tri?'Garder':'Oui'}</button></div>`;
  if(S.demo&&!s.tri)h+=`<p class="note" style="text-align:center">Exemple : quelques votes sont déjà faits. Réglages › Réinitialiser pour repartir de zéro.</p>`;
  return h}
