@@ -805,7 +805,7 @@ async function boot(){regSW();
  if(document.documentElement.className==='auto')document.documentElement.className='';
  renderStage();
  const slow=setTimeout(()=>{UI.slow=true;spProgress()},12000);
- try{let res=null;try{res=await fetch('names.json?v=7')}catch(e){}if(!res||!res.ok)res=await fetch('names.json');if(!res.ok)throw new Error(res.status);
+ try{let res=null;try{res=await fetch('names.json?v=8')}catch(e){}if(!res||!res.ok)res=await fetch('names.json');if(!res.ok)throw new Error(res.status);
   const total=+res.headers.get('Content-Length')||990000;let txt;
   if(res.body&&res.body.getReader&&window.TextDecoder){const rd=res.body.getReader();const parts=[];let got=0;
   for(;;){const{done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;UI.pct=Math.min(96,got/total*100);spProgress()}
