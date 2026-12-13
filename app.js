@@ -727,7 +727,7 @@ const duoCode=()=>S.joined||S.code;
 async function dropDuoDoc(){if(!db||!uid)return;try{await db.doc('duo/'+uid).delete()}catch(e){}}
 let lastDuo='',duoErr=false;
 async function pushDb(){if(!db||!uid)return;
- try{await db.collection('data/users/'+uid).doc('state-'+S.dev).set({json:JSON.stringify(S),at:S.at})}catch(e){}
+ try{await db.collection('data/users/'+uid).doc('state-'+S.dev).set({json:JSON.stringify(Object.assign({},S,{nom:''})),at:S.at})/* v4.1 : le nom de famille reste sur le téléphone, jamais envoyé */}catch(e){}
  if(S.mode==='duo'){const a=S.sess.duo.V.A,o={code:duoCode(),name:(S.moi||'Parent').slice(0,30),yes:yesOf(a),hearts:heartsOf(a),never:NV().slice(-3000),host:!S.joined,filt:JSON.stringify(S.sess.duo.filt),fam:S.sess.duo.fin.fam||''},k=JSON.stringify(o);
   if(k===lastDuo)return;try{await db.doc('duo/'+uid).set(Object.assign(o,{at:Date.now()}));lastDuo=k;if(duoErr){duoErr=false;render()}}catch(e){console.warn('duo',e);if(!duoErr){duoErr=true;render()}}}}
 let lastM=null;
@@ -817,7 +817,7 @@ async function connect(){const tm=setTimeout(()=>{if(dbState==='wait'){dbState='
  try{if(window.claude?.use){db=await window.claude.use('db');const u=await window.claude.use('user');uid=u?await u.id():null}else if(window.PN_FB){const r=await fbConnect();db=r.db;uid=r.uid}}catch(e){console.warn('synchro',e);db=null}
  clearTimeout(tm);if(!db||!uid){db=null;dbState='off';dbOk(false);render();return}
  dbState='on';
- try{const sn=await db.collection('data/users/'+uid).doc('state-'+S.dev).get();if(sn.exists){const o=sn.data();const r=valid(JSON.parse(o.json));if(r&&(o.at||0)>(S.at||0)&&r.dev===S.dev){S=r;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}}}catch(e){}
+ try{const sn=await db.collection('data/users/'+uid).doc('state-'+S.dev).get();if(sn.exists){const o=sn.data();const r=valid(JSON.parse(o.json));if(r&&(o.at||0)>(S.at||0)&&r.dev===S.dev){r.nom=S.nom||'';S=r;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}}}catch(e){}
  dbOk(true);startSync();famSync();try{window.PNPush&&window.PNPush.sync(db,uid,duoCode())}catch(e){}render()}
 
 /* ---------- démarrage ---------- */
