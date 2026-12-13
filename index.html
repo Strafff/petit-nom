@@ -552,6 +552,12 @@ a.btn{text-decoration:none;display:flex;align-items:center;justify-content:cente
 .lk.on{background:light-dark(#E3F1DF,#24361F);color:light-dark(#2F6B2A,#A9D99F)}.lk.on i{background:light-dark(#3E8E36,#8FD184);opacity:1;box-shadow:0 0 0 3px light-dark(#3E8E3633,#8FD18433)}
 .lk.wait i{background:transparent;border:2px solid currentColor;animation:lkp 1.6s ease-in-out infinite}@keyframes lkp{50%{opacity:.2}}
 @media(prefers-reduced-motion:reduce){.lk.wait i{animation:none}}
+.ogs{display:grid;gap:8px;margin-top:6px}.og{background:var(--surface);border-radius:18px;overflow:hidden}
+.ogh{width:100%;display:flex;align-items:center;gap:10px;padding:12px 14px;border:0;background:none;font:inherit;color:var(--ink);text-align:left;cursor:pointer}
+.ogh span{flex:1;min-width:0;display:grid}.ogh b{font-size:15px}.ogh small{font-size:13px;color:var(--t2);font-weight:600}
+.ogh svg{flex:none;transition:transform .2s}.og.open .ogh svg{transform:rotate(180deg)}
+.ogn{font-style:normal;min-width:22px;height:22px;border-radius:11px;background:var(--yes);color:var(--yes-ink,#fff);font-size:12px;font-weight:800;display:grid;place-items:center;padding:0 6px}
+.ogb{padding:0 14px 12px}.ogb .chips small{opacity:.6;font-weight:600;margin-left:2px}.ogb>.lnk{margin-top:8px;background:none;border:0;padding:0;color:var(--yes);font:inherit;font-size:14px;font-weight:800;text-decoration:underline;cursor:pointer}
 </style>
 <script>
 /* Fallback for browsers without CSS light-dark() (Safari < 17.5): rewrite the colours once. */
@@ -574,9 +580,9 @@ var re=/light-dark\(((?:[^(),]|\([^()]*\))+),((?:[^(),]|\([^()]*\))+)\)/g;
 <div id="sh" aria-hidden="true"><div class="scrim"></div><div class="pane" role="dialog" aria-modal="true"><div class="grip"><i></i></div><button class="x" aria-label="Fermer"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button><div id="shc"></div></div></div>
 <div id="toast" role="status"></div>
 <div id="live" class="sr" aria-live="polite"></div>
-<script src="qrcode.js?v=202612131345"></script><script src="ill.js?v=202612131345"></script><script src="poster.js?v=202612131345"></script>
-<script src="firebase-config.js?v=202612131345"></script>
-<script src="push.js?v=202612131345"></script>
-<script src="app.js?v=202612131345"></script>
+<script src="qrcode.js?v=202612131400"></script><script src="ill.js?v=202612131400"></script><script src="poster.js?v=202612131400"></script>
+<script src="firebase-config.js?v=202612131400"></script>
+<script src="push.js?v=202612131400"></script>
+<script src="app.js?v=202612131400"></script>
 </body>
 </html>

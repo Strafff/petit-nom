@@ -62,7 +62,7 @@ function prep(rows){
   return{sb,n,s,x,r,o,m,y,v:v||[],i,r25:c?c[0]:0,c25:c?c[1]:0,t5,py:c?c[3]:0,rk,pop,tr,st,peak,fe:fe||'',k:norm(n)}});
  BY=Object.fromEntries(D.map(x=>[x.n,x]));
  ORIG=[...new Set(D.filter(x=>x.o).map(x=>x.o))].sort((a,b)=>a.localeCompare(b,'fr'));
- {const c={};D.forEach(x=>{const o=ofam(x);if(o)c[o]=(c[o]||0)+1});OFAM=Object.keys(c).filter(o=>c[o]>=15).sort((a,b)=>c[b]-c[a])}
+ {const c={};D.forEach(x=>{const o=ofam(x);if(o)c[o]=(c[o]||0)+1});OFAM=Object.keys(c).filter(o=>c[o]>=15).sort((a,b)=>c[b]-c[a]);OCNT=c}
  INI=[...new Set(D.map(x=>x.k[0].toUpperCase()))].filter(c=>/[A-Z]/.test(c)).sort();
 }
 const TREND={up:'En hausse',down:'En baisse',stable:'Stable',new:'Nouveau',gone:'Presque disparu'};
@@ -81,6 +81,26 @@ const rid=n=>Array.from({length:n},()=>ABC[Math.floor(Math.random()*ABC.length)]
 const voter=()=>({votes:{},hist:[]});
 const FILT=()=>({sx:'all',len:'all',pop:'all',sty:'all',or:'all',ini:'',sens:false,comp:'all',sub:'',nor:''});
 /* v3.6 : origines à éviter (famille = première origine du prénom ; les prénoms d'origine inconnue restent proposés) */
+/* v3.9 : origines rangées par grandes régions, dépliables (Franck) */
+const OGRP=[['Langues anciennes et bibliques',['Hébraïque','Latine','Grecque','Araméenne','Égyptienne','Babylonienne','Phénicienne']],
+ ['France et ses régions',['Française','Bretonne','Celte','Basque','Occitane','Provençale','Corse']],
+ ['Europe du Nord et monde anglophone',['Germanique','Anglaise','Irlandaise','Écossaise','Galloise','Scandinave','Suédoise']],
+ ['Europe du Sud',['Italienne','Espagnole','Portugaise','Catalane','Galicienne']],
+ ['Europe de l’Est et Caucase',['Slave','Hongroise','Roumaine','Albanaise','Lituanienne','Arménienne','Yiddish']],
+ ['Afrique du Nord et Moyen-Orient',['Arabe','Berbère','Turque','Persane','Kurde']],
+ ['Afrique',['Africaine','Swahili','Malgache','Éthiopienne']],
+ ['Asie et Océanie',['Sanskrit','Tamoule','Japonaise','Chinoise','Vietnamienne','Khmère','Indonésienne','Tibétaine','Hawaïenne','Polynésienne','Aborigène']],
+ ['Amériques',['Amérindienne','Tupi']],
+ ['Créations récentes',['Moderne']]];
+let OCNT={};
+function ogList(){const known=new Set(OGRP.flatMap(g=>g[1])),other=Object.keys(OCNT).filter(o=>!known.has(o)).sort((x,y)=>OCNT[y]-OCNT[x]);
+ return OGRP.concat(other.length?[['Autres origines',other]]:[]).map(([l,a])=>[l,a.filter(o=>OCNT[o])]).filter(g=>g[1].length)}
+function orGroups(f){const off=new Set(norL(f)),G=ogList();
+ return`<div class="ogs">${G.map(([l,a],gi)=>{const n=a.filter(o=>off.has(o)).length,tot=a.reduce((t,o)=>t+OCNT[o],0),open=UI.og===gi;
+  return`<div class="og${open?' open':''}"><button class="ogh" data-seg="ogOpen" data-v="${gi}" aria-expanded="${open}"><span><b>${esc(l)}</b><small>${n?(n===a.length?'Toute la région mise de côté':n+' sur '+a.length+' mise'+(n>1?'s':'')+' de côté'):a.length+' origine'+(a.length>1?'s':'')+' · '+fmt(tot)+' prénoms'}</small></span>${n?`<i class="ogn">${n}</i>`:''}${ic('down',18)}</button>
+  ${open?`<div class="ogb"><div class="chips">${a.map(o=>`<button data-seg="norT" data-v="${esc(o)}" aria-pressed="${off.has(o)}">${off.has(o)?ic('ban',14)+' ':''}${esc(o)} <small>${fmt(OCNT[o])}</small></button>`).join('')}</div>
+  <button class="lnk" data-seg="norG" data-v="${gi}">${n===a.length?'Réautoriser toute la région':'Mettre toute la région de côté'}</button></div>`:''}</div>`}).join('')}</div>
+ <p class="note">${off.size?`${off.size} origine${off.size>1?'s':''} mise${off.size>1?'s':''} de côté pour cette partie. <button class="lnk" data-seg="norT" data-v="">Tout réautoriser</button>`:'Touche une région pour voir ses origines. Les prénoms d’origine inconnue restent proposés.'}</p>`}
 const ofam=x=>(x.o||'').split(' et ')[0];const norL=f=>typeof f.nor==='string'&&f.nor?f.nor.split(',').filter(Boolean):[];
 const newSess=()=>({seed:Math.floor(Math.random()*1e9)+1,who:'A',V:{A:voter(),B:voter()},filt:FILT(),order:'mix',round:{n:1,size:20,cnt:0},tri:null,fin:{pool:null,dec:{},veto:[],res:{A:'',B:''}},chosen:''});
 function blank(){return{v:2,at:0,dev:rid(10),started:false,demo:false,theme:'auto',nom:'',moi:'',partner:'',mode:'solo',tab:'swipe',lt:'hearts',sess:{solo:newSess(),duo:newSess()},code:rid(8),joined:''}}
@@ -462,13 +482,13 @@ function filters(){const s=ses(),f=s.filt;
  <div class="lbl">Longueur</div>${seg('len',[['all','Toutes'],['c','≤ 4'],['m','5–6'],['l','7 +']],f.len)}
  <div class="lbl">Ordre des cartes</div>${seg('order',[['mix','Tes goûts'],['pop','Populaires'],['rand','Au hasard']],s.order)}<p class="note">${(()=>{const t=tasteInfo(cur());return s.order!=='mix'?'Les cartes ne tiennent pas compte de tes réponses.':t.on?'Les prénoms proches de tes oui et de tes coups de cœur (origine, style, époque, longueur) passent en premier.':`Après ${12} réponses dont 3 oui, Petit Nom met en avant les prénoms proches de tes goûts (encore ${Math.max(12-t.n,3-t.pos,0)}).`})()}</p>
  <div class="lbl">Taille des manches</div>${seg('size',[['20','20'],['50','50'],['100','100']],String(s.round.size))}
- <div class="lbl">Affiner par origine</div><p class="note" style="margin-top:0">Toutes les origines sont belles. Ce réglage sert seulement à accorder le prénom avec votre nom de famille, votre langue ou vos goûts.</p><div class="chips">${OFAM.map(o=>`<button data-seg="norT" data-v="${esc(o)}" aria-pressed="${norL(f).includes(o)}">${norL(f).includes(o)?ic('ban',14)+' ':''}${esc(o)}</button>`).join('')}</div><p class="note">${norL(f).length?`Ces origines sont mises de côté pour cette partie. <button class="lnk" data-seg="norT" data-v="">Tout réautoriser</button>`:'Touche une origine pour la mettre de côté. Les prénoms d’origine inconnue restent proposés.'}</p>
+ <div class="lbl">Affiner par origine</div><p class="note" style="margin-top:0">Toutes les origines sont belles. Ce réglage sert seulement à accorder le prénom avec votre nom de famille, votre langue ou vos goûts.</p>${orGroups(f)}
  <div class="lbl">Origine (prénoms avec sens)</div>${chips('or',['all',...ORIG],f.or,v=>v==='all'?'Toutes':esc(v))}
  <div class="lbl">Initiale</div><div class="chips az"><button data-seg="ini" data-v="" aria-pressed="${!f.ini}" style="width:auto;padding:0 12px">Toutes</button>${INI.map(l=>`<button data-seg="ini" data-v="${l}" aria-pressed="${f.ini===l}">${l}</button>`).join('')}</div>
  ${swComp('data-seg',f)}
  <button class="btn" data-a="close">Voir ${fmt(a)} prénoms · ${fmt(b)} à découvrir</button>`};
  sheet(body(),el=>el.onclick=e=>{const b=e.target.closest('[data-seg]');if(b){const k=b.dataset.seg,v=b.dataset.v;
-  if(k==='order')s.order=v;else if(k==='size'){s.round.size=+v}else if(k==='styT')togSty(f,v);else if(k==='sub')togSub(f,v);else if(k==='norT'){const L=norL(f),i=L.indexOf(v);if(!v)f.nor='';else{if(i>=0)L.splice(i,1);else L.push(v);f.nor=L.join(',')}}else if(k==='sty'&&v==='all'){f.sty='all';f.sub=''}else f[k]=v;poolCache.key='';
+  if(k==='order')s.order=v;else if(k==='size'){s.round.size=+v}else if(k==='styT')togSty(f,v);else if(k==='sub')togSub(f,v);else if(k==='ogOpen'){UI.og=UI.og===+v?null:+v}else if(k==='norG'){const a=(ogList()[+v]||['',[]])[1],L=norL(f),all=a.every(o=>L.includes(o));f.nor=(all?L.filter(o=>!a.includes(o)):[...new Set(L.concat(a))]).join(',')}else if(k==='norT'){const L=norL(f),i=L.indexOf(v);if(!v)f.nor='';else{if(i>=0)L.splice(i,1);else L.push(v);f.nor=L.join(',')}}else if(k==='sty'&&v==='all'){f.sty='all';f.sub=''}else f[k]=v;poolCache.key='';
   save();const y=$('.pane').scrollTop;el.innerHTML=body();$('.pane').scrollTop=y;render()}if(e.target.closest('[data-a=close]'))closeSheet()})}
 function menu(){const it=(k,i,l)=>`<div class="fld"><button class="go" data-m="${k}"><span style="display:flex;align-items:center;gap:12px">${ic(i,22)}${l}</span>${ic('chev',18)}</button></div>`;
  sheet(`<h2 class="h1" style="margin-top:4px">Menu</h2><div class="grp">${it('theme',isDark()?'sun':'moon',isDark()?'Passer en mode jour':'Passer en mode nuit')}${it('filters','filter','Filtres')}${it('settings','gear','Réglages')}</div>
