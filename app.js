@@ -255,7 +255,7 @@ function vSwipe(){const s=ses(),c=counts(),dk=deck();let h='';
  const x=dk[0],g=dk[1];h+=`<div class="deck">${g?card(g,'ghost'):''}<div class="top" id="top">${card(x)}</div></div>`;
  h+=`<div class="acts"><button class="s" data-a="undo" ${cur().hist.length?'':'disabled'}><span class="c">${ic('undo',20)}</span>Annuler</button>
  <button class="l" data-vote="n"><span class="c">${ic('no',26)}</span>${s.tri?'Retirer':'Non'}</button>
- <button class="s heart" data-vote="h"><span class="c">${icf('heart',24)}</span>Coup de cœur</button>
+ <button class="s heart" data-vote="h"><span class="c">${icf('heart',24)}</span>Cœur</button>
  <button class="l yes" data-vote="y"><span class="c">${ic('yes',30,2.6)}</span>${s.tri?'Garder':'Oui'}</button></div>`;
  if(S.demo&&!s.tri)h+=`<p class="note" style="text-align:center">Exemple : quelques votes sont déjà faits. Réglages › Réinitialiser pour repartir de zéro.</p>`;
  return h}
@@ -460,7 +460,7 @@ function filters(){const s=ses(),f=s.filt;
  <div class="lbl" style="display:flex;justify-content:space-between;align-items:center">Style<button class="any" data-seg="sty" data-v="all" aria-pressed="${f.sty==='all'}">Peu importe</button></div>${styBlock('data-seg',f)}
 
  <div class="lbl">Longueur</div>${seg('len',[['all','Toutes'],['c','≤ 4'],['m','5–6'],['l','7 +']],f.len)}
- <div class="lbl">Ordre des cartes</div>${seg('order',[['mix','Selon tes goûts'],['pop','Populaires'],['rand','Au hasard']],s.order)}<p class="note">${(()=>{const t=tasteInfo(cur());return s.order!=='mix'?'Les cartes ne tiennent pas compte de tes réponses.':t.on?'Les prénoms proches de tes oui et de tes coups de cœur (origine, style, époque, longueur) passent en premier.':`Après ${12} réponses dont 3 oui, Petit Nom met en avant les prénoms proches de tes goûts (encore ${Math.max(12-t.n,3-t.pos,0)}).`})()}</p>
+ <div class="lbl">Ordre des cartes</div>${seg('order',[['mix','Tes goûts'],['pop','Populaires'],['rand','Au hasard']],s.order)}<p class="note">${(()=>{const t=tasteInfo(cur());return s.order!=='mix'?'Les cartes ne tiennent pas compte de tes réponses.':t.on?'Les prénoms proches de tes oui et de tes coups de cœur (origine, style, époque, longueur) passent en premier.':`Après ${12} réponses dont 3 oui, Petit Nom met en avant les prénoms proches de tes goûts (encore ${Math.max(12-t.n,3-t.pos,0)}).`})()}</p>
  <div class="lbl">Taille des manches</div>${seg('size',[['20','20'],['50','50'],['100','100']],String(s.round.size))}
  <div class="lbl">Affiner par origine</div><p class="note" style="margin-top:0">Toutes les origines sont belles. Ce réglage sert seulement à accorder le prénom avec votre nom de famille, votre langue ou vos goûts.</p><div class="chips">${OFAM.map(o=>`<button data-seg="norT" data-v="${esc(o)}" aria-pressed="${norL(f).includes(o)}">${norL(f).includes(o)?ic('ban',14)+' ':''}${esc(o)}</button>`).join('')}</div><p class="note">${norL(f).length?`Ces origines sont mises de côté pour cette partie. <button class="lnk" data-seg="norT" data-v="">Tout réautoriser</button>`:'Touche une origine pour la mettre de côté. Les prénoms d’origine inconnue restent proposés.'}</p>
  <div class="lbl">Origine (prénoms avec sens)</div>${chips('or',['all',...ORIG],f.or,v=>v==='all'?'Toutes':esc(v))}
