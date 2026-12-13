@@ -45,7 +45,7 @@ const SUBS={retro:[['retour','Ils reviennent',(o,P)=>P.come],['belle','Belle Ép
 const RX_MYT={test:m=>SUBS.myth.some(([,,r])=>r.test(m))};
 const REG_O=new Set(['Bretonne','Occitane','Basque','Provençale','Celte','Corse','Alsacienne','Catalane','Normande']);
 const INT_O=new Set(['Anglaise','Irlandaise','Écossaise','Galloise','Italienne','Espagnole','Portugaise','Scandinave','Suédoise','Slave','Hongroise','Japonaise','Hawaïenne','Polynésienne','Amérindienne','Swahili','Sanskrit','Chinoise','Roumaine','Lituanienne','Tibétaine','Khmère','Malgache','Africaine']);
-let D=[],BY={},ORIG=[],INI=[];
+let D=[],BY={},ORIG=[],OFAM=[],INI=[];
 function prep(rows){
  D=rows.map(([n,sx,r,o,m,y,v,c,fe],i)=>{
   const s=sx[0],x=sx.includes('x'),rk=r[12]||0,old=Math.min(...r.slice(0,6).map(v=>v||1e9));
@@ -62,6 +62,7 @@ function prep(rows){
   return{sb,n,s,x,r,o,m,y,v:v||[],i,r25:c?c[0]:0,c25:c?c[1]:0,t5,py:c?c[3]:0,rk,pop,tr,st,peak,fe:fe||'',k:norm(n)}});
  BY=Object.fromEntries(D.map(x=>[x.n,x]));
  ORIG=[...new Set(D.filter(x=>x.o).map(x=>x.o))].sort((a,b)=>a.localeCompare(b,'fr'));
+ {const c={};D.forEach(x=>{const o=ofam(x);if(o)c[o]=(c[o]||0)+1});OFAM=Object.keys(c).filter(o=>c[o]>=15).sort((a,b)=>c[b]-c[a])}
  INI=[...new Set(D.map(x=>x.k[0].toUpperCase()))].filter(c=>/[A-Z]/.test(c)).sort();
 }
 const TREND={up:'En hausse',down:'En baisse',stable:'Stable',new:'Nouveau',gone:'Presque disparu'};
@@ -78,7 +79,9 @@ const KEY='petitnom.v1';
 const ABC='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const rid=n=>Array.from({length:n},()=>ABC[Math.floor(Math.random()*ABC.length)]).join('');
 const voter=()=>({votes:{},hist:[]});
-const FILT=()=>({sx:'all',len:'all',pop:'all',sty:'all',or:'all',ini:'',sens:false,comp:'all',sub:''});
+const FILT=()=>({sx:'all',len:'all',pop:'all',sty:'all',or:'all',ini:'',sens:false,comp:'all',sub:'',nor:''});
+/* v3.6 : origines à éviter (famille = première origine du prénom ; les prénoms d'origine inconnue restent proposés) */
+const ofam=x=>(x.o||'').split(' et ')[0];const norL=f=>typeof f.nor==='string'&&f.nor?f.nor.split(',').filter(Boolean):[];
 const newSess=()=>({seed:Math.floor(Math.random()*1e9)+1,who:'A',V:{A:voter(),B:voter()},filt:FILT(),order:'mix',round:{n:1,size:20,cnt:0},tri:null,fin:{pool:null,dec:{},veto:[],res:{A:'',B:''}},chosen:''});
 function blank(){return{v:2,at:0,dev:rid(10),started:false,demo:false,theme:'auto',nom:'',moi:'',partner:'',mode:'solo',tab:'swipe',lt:'hearts',sess:{solo:newSess(),duo:newSess()},code:rid(8),joined:''}}
 function demo(){const s=blank();s.demo=true;s.nom='Martin';const v=s.sess.solo.V.A;
@@ -125,7 +128,7 @@ function passes(x,f){
  if(f.sx==='f'&&x.s!=='f'&&!x.x)return false;if(f.sx==='m'&&x.s!=='m'&&!x.x)return false;
  const L=x.n.length;if(f.len==='c'&&L>4)return false;if(f.len==='m'&&(L<5||L>6))return false;if(f.len==='l'&&L<7)return false;
  if(f.pop!=='all'&&x.pop!==f.pop)return false;if(f.sty!=='all'&&!styOK(x,f))return false;
- if(f.or!=='all'&&x.o!==f.or)return false;if(f.ini&&x.k[0].toUpperCase()!==f.ini)return false;if(f.sens&&!x.m)return false;if(f.comp==='no'&&x.n.includes('-'))return false;if(f.comp==='only'&&!x.n.includes('-'))return false;return true}
+ if(f.or!=='all'&&x.o!==f.or)return false;if(f.nor&&norL(f).includes(ofam(x)))return false;if(f.ini&&x.k[0].toUpperCase()!==f.ini)return false;if(f.sens&&!x.m)return false;if(f.comp==='no'&&x.n.includes('-'))return false;if(f.comp==='only'&&!x.n.includes('-'))return false;return true}
 let poolCache={key:'',list:[]};
 const styL=f=>f.sty&&f.sty!=='all'?f.sty.split(',').filter(k=>STY_S[k]):[];
 const subL=f=>f.sub?f.sub.split(',').filter(Boolean):[];
@@ -133,7 +136,7 @@ function styOK(x,f){const L=styL(f);if(!L.length)return true;const sub=subL(f);
  return L.some(g=>{if(!x.st.includes(g))return false;const mine=sub.filter(z=>z.startsWith(g+':'));return !mine.length||mine.some(z=>x.sb.includes(z))})}
 function togSty(f,k){const L=styL(f),i=L.indexOf(k);if(i>=0){L.splice(i,1);f.sub=subL(f).filter(z=>!z.startsWith(k+':')).join(',')}else L.push(k);f.sty=L.length?L.join(','):'all';if(!L.length)f.sub=''}
 function togSub(f,z){const L=subL(f),i=L.indexOf(z);if(i>=0)L.splice(i,1);else L.push(z);f.sub=L.join(',')}
-function normF(f){f.sty=styL(f).join(',')||'all';if(f.sty==='all')f.sub='';if(typeof f.sub!=='string')f.sub='';if(f.pop&&f.pop!=='all')f.pop='all'}
+function normF(f){if(typeof f.nor!=='string')f.nor='';f.sty=styL(f).join(',')||'all';if(f.sty==='all')f.sub='';if(typeof f.sub!=='string')f.sub='';if(f.pop&&f.pop!=='all')f.pop='all'}
 const codeSeed=c=>{let h=7;for(const ch of String(c))h=(h*31+ch.charCodeAt(0))%2147483000;return h+1};
 function pool(){normF(ses().filt);const s=ses(),seed=S.mode==='duo'?codeSeed(duoCode()):s.seed,key=S.mode+seed+s.order+JSON.stringify(s.filt);if(poolCache.key===key)return poolCache.list;
  const r=rnd(seed);let arr=D.map(x=>{const u=r();let w=1;
@@ -165,7 +168,7 @@ function deck(){const s=ses(),v=cur().votes;
 function fltLabel(f){const p=[f.sx==='f'?'Filles':f.sx==='m'?'Garçons':'Filles et garçons'];
  if(f.sty!=='all')p.push(styL(f).map(k=>STY_S[k]).join(' + '));
  if(f.pop!=='all')p.push(f.pop);if(f.len!=='all')p.push({c:'Courts',m:'Moyens',l:'Longs'}[f.len]);
- if(f.or!=='all')p.push(f.or);if(f.ini)p.push('En '+f.ini);if(f.comp==='no')p.push('Sans composés');if(f.comp==='only')p.push('Composés');if(p.length===1)p.push('tous les styles');return p.join(' · ')}
+ if(f.or!=='all')p.push(f.or);if(norL(f).length)p.push(norL(f).length===1?'Sans '+norL(f)[0].toLowerCase():'Sans '+norL(f).length+' origines');if(f.ini)p.push('En '+f.ini);if(f.comp==='no')p.push('Sans composés');if(f.comp==='only')p.push('Composés');if(p.length===1)p.push('tous les styles');return p.join(' · ')}
 function proches(x){const k=x.k.slice(0,3);let r=x.v.slice(0,2);
  if(r.length<2)r=r.concat(D.filter(y=>y!==x&&(y.s===x.s||y.x)&&y.k.startsWith(k)&&!r.includes(y.n)).slice(0,2-r.length).map(y=>y.n));
  if(r.length<2&&x.m)r=r.concat(D.filter(y=>y!==x&&y.m===x.m&&!r.includes(y.n)).slice(0,2-r.length).map(y=>y.n));return r.slice(0,2)}
@@ -455,12 +458,13 @@ function filters(){const s=ses(),f=s.filt;
  <div class="lbl">Longueur</div>${seg('len',[['all','Toutes'],['c','≤ 4'],['m','5–6'],['l','7 +']],f.len)}
  <div class="lbl">Ordre des cartes</div>${seg('order',[['mix','Selon tes goûts'],['pop','Populaires'],['rand','Au hasard']],s.order)}<p class="note">${(()=>{const t=tasteInfo(cur());return s.order!=='mix'?'Les cartes ne tiennent pas compte de tes réponses.':t.on?'Les prénoms proches de tes oui et de tes coups de cœur (origine, style, époque, longueur) passent en premier.':`Après ${12} réponses dont 3 oui, Petit Nom met en avant les prénoms proches de tes goûts (encore ${Math.max(12-t.n,3-t.pos,0)}).`})()}</p>
  <div class="lbl">Taille des manches</div>${seg('size',[['20','20'],['50','50'],['100','100']],String(s.round.size))}
+ <div class="lbl">Origines à éviter</div><div class="chips">${OFAM.map(o=>`<button data-seg="norT" data-v="${esc(o)}" aria-pressed="${norL(f).includes(o)}">${norL(f).includes(o)?ic('ban',14)+' ':''}${esc(o)}</button>`).join('')}</div><p class="note">${norL(f).length?`Ces origines ne te seront plus proposées. <button class="lnk" data-seg="norT" data-v="">Tout réautoriser</button>`:'Touche une origine pour ne plus voir ses prénoms. Les prénoms d’origine inconnue restent proposés.'}</p>
  <div class="lbl">Origine (prénoms avec sens)</div>${chips('or',['all',...ORIG],f.or,v=>v==='all'?'Toutes':esc(v))}
  <div class="lbl">Initiale</div><div class="chips az"><button data-seg="ini" data-v="" aria-pressed="${!f.ini}" style="width:auto;padding:0 12px">Toutes</button>${INI.map(l=>`<button data-seg="ini" data-v="${l}" aria-pressed="${f.ini===l}">${l}</button>`).join('')}</div>
  ${swComp('data-seg',f)}
  <button class="btn" data-a="close">Voir ${fmt(a)} prénoms · ${fmt(b)} à découvrir</button>`};
  sheet(body(),el=>el.onclick=e=>{const b=e.target.closest('[data-seg]');if(b){const k=b.dataset.seg,v=b.dataset.v;
-  if(k==='order')s.order=v;else if(k==='size'){s.round.size=+v}else if(k==='styT')togSty(f,v);else if(k==='sub')togSub(f,v);else if(k==='sty'&&v==='all'){f.sty='all';f.sub=''}else f[k]=v;poolCache.key='';
+  if(k==='order')s.order=v;else if(k==='size'){s.round.size=+v}else if(k==='styT')togSty(f,v);else if(k==='sub')togSub(f,v);else if(k==='norT'){const L=norL(f),i=L.indexOf(v);if(!v)f.nor='';else{if(i>=0)L.splice(i,1);else L.push(v);f.nor=L.join(',')}}else if(k==='sty'&&v==='all'){f.sty='all';f.sub=''}else f[k]=v;poolCache.key='';
   save();const y=$('.pane').scrollTop;el.innerHTML=body();$('.pane').scrollTop=y;render()}if(e.target.closest('[data-a=close]'))closeSheet()})}
 function menu(){const it=(k,i,l)=>`<div class="fld"><button class="go" data-m="${k}"><span style="display:flex;align-items:center;gap:12px">${ic(i,22)}${l}</span>${ic('chev',18)}</button></div>`;
  sheet(`<h2 class="h1" style="margin-top:4px">Menu</h2><div class="grp">${it('theme',isDark()?'sun':'moon',isDark()?'Passer en mode jour':'Passer en mode nuit')}${it('filters','filter','Filtres')}${it('settings','gear','Réglages')}</div>
@@ -596,7 +600,7 @@ function styBlock(attr,f){normF(f);const L=styL(f),sub=subL(f),base={...f,sty:'a
  return`<div class="stg">${tiles}</div>${subs}<p class="sd">${desc}${ex.length?` <span class="exs">${ex.join(', ')}…</span>`:''}</p>`}
 function vSetup2(){const s=ses(),f=s.filt,p=pool(),v=UI.newGame?{}:cur().votes,z=nvSet(),left=p.filter(x=>!v[x.n]&&!z.has(x.n)).length;normF(f);
  /* v3.5 : filtres réglés ailleurs (initiale, longueur, origine, « seulement composés ») rappelés ici, sinon on peut arriver à 0 sans comprendre pourquoi */
- const hid=[f.ini?'Initiale '+esc(f.ini):'',f.len==='c'?'Courts':f.len==='m'?'Moyens':f.len==='l'?'Longs':'',f.or!=='all'?'Origine '+esc(f.or):'',f.comp==='only'?'Seulement composés':''].filter(Boolean);
+ const hid=[f.ini?'Initiale '+esc(f.ini):'',f.len==='c'?'Courts':f.len==='m'?'Moyens':f.len==='l'?'Longs':'',f.or!=='all'?'Origine '+esc(f.or):'',norL(f).length?'Origines évitées : '+norL(f).map(esc).join(', '):'',f.comp==='only'?'Seulement composés':''].filter(Boolean);
  const tile=(k,l,cl,pic)=>`<button class="sx ${cl}" data-su="sx" data-v="${k}" aria-pressed="${f.sx===k}">${pic}<b>${l}</b></button>`;
  const cnt=(id,k)=>{const g={...f,[id]:k};return D.filter(x=>passes(x,g))};
  const ex=arr=>arr.slice().sort((a,b)=>b.c25-a.c25).slice(0,3).map(x=>esc(x.n)).join(', ');
@@ -624,7 +628,7 @@ function stageClick(t){const a=t.dataset.a;
   sheet(`<h2 class="h1" style="margin-top:4px">Nouvelle partie&nbsp;?</h2><p style="color:var(--t2)">Ta partie en cours${c.yes?` (${pl(c.yes,'oui','oui')}${c.hearts?', dont '+pl(c.hearts,'coup de cœur','coups de cœur'):''})`:''} sera effacée, finale comprise. Tu repars de zéro avec de nouveaux réglages.</p><div class="two"><button class="btn alt" data-a="close">Garder ma partie</button><button class="btn" data-a="ok">Nouvelle partie</button></div>`,
    el=>el.onclick=e=>{if(e.target.closest('[data-a=close]'))closeSheet();if(e.target.closest('[data-a=ok]')){closeSheet();go()}});return true}
  if(a==='resume'){UI.newGame=false;UI.stage=null;render();return true}
- if(a==='suhid'||a==='suall'){const s=ses(),f=s.filt;f.ini='';f.len='all';f.or='all';if(f.comp==='only')f.comp='all';if(a==='suall'){const k=f.comp;s.filt=Object.assign(FILT(),{comp:k==='no'?'no':'all'})}poolCache.key='';save();renderStage();return true}
+ if(a==='suhid'||a==='suall'){const s=ses(),f=s.filt;f.ini='';f.len='all';f.or='all';f.nor='';if(f.comp==='only')f.comp='all';if(a==='suall'){const k=f.comp;s.filt=Object.assign(FILT(),{comp:k==='no'?'no':'all'})}poolCache.key='';save();renderStage();return true}
  if(a==='hardreload'){hardReload();return true}
  if(a==='sunext'){UI.stage='setup2';render();return true}
  if(a==='suback'){UI.stage=UI.stage==='setup2'?'setup1':'splash';render();return true}
