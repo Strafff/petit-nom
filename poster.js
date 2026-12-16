@@ -31,7 +31,7 @@ function base(d,fk){const F=FMT[fk]||FMT.phone,W=F.w,H=F.h,c=document.createElem
  const grain=(n,a1=.045,a2=.18)=>{let s=11;const r=()=>(s=(s*9301+49297)%233280)/233280;for(let i=0;i<n;i++){g.fillStyle=r()<.5?`rgba(128,64,46,${a1})`:`rgba(255,255,255,${a2})`;g.fillRect(r()*1000,r()*Hd,1.1,1.1)}};
  return{c,g,Hd,tall:Hd>1300,shape,text,tw,wrap,logo,day,grain,tint:d.sex==='f'?C.f:d.sex==='m'?C.m:C.x}}
 /* Variantes du « Ciel illustré » : mobile, nuages, étoiles, arc-en-ciel. Avec photo : grand cadre sous le prénom. */
-async function ciel(d,fk,v='mobile'){const{c,g,Hd,tall,shape,text,tw,wrap,logo,day,grain,tint}=base(d,fk),cx=500,ph=d.photo;
+async function ciel(d,fk,v='mobile'){const{c,g,Hd,tall,shape,text,tw,wrap,logo,day,grain,tint}=base(d,fk),cx=500,ph=d.photo,sig='Choisi le '+day,LY=Hd-46-84-14;
  let seed=7;const rnd=()=>(seed=(seed*9301+49297)%233280)/233280;
  /* fond */
  if(v==='etoiles'){const bg=g.createLinearGradient(0,0,0,Hd);bg.addColorStop(0,'#FBE9D6');bg.addColorStop(.55,C.paper);bg.addColorStop(1,C.paper);g.fillStyle=bg;g.fillRect(0,0,1000,Hd)}
@@ -72,6 +72,7 @@ async function ciel(d,fk,v='mobile'){const{c,g,Hd,tall,shape,text,tw,wrap,logo,d
  const m1=34,m2=46;g.lineWidth=2.2;g.strokeStyle='rgba(128,64,46,.38)';g.strokeRect(m1,m1,1000-2*m1,Hd-2*m1);g.lineWidth=1;g.strokeStyle='rgba(128,64,46,.22)';g.strokeRect(m2,m2,1000-2*m2,Hd-2*m2);
  [[m1,m1],[1000-m1,m1],[m1,Hd-m1],[1000-m1,Hd-m1]].forEach(([x,y])=>{g.fillStyle=C.paper;g.beginPath();g.arc(x,y,13,0,7);g.fill();shape('st',x,y,22,C.star)});
  /* contenu mesuré puis réparti entre le décor et les nuages */
+ if(ph)return photoLayout();
  const yEnd=by-(ph?(tall?205:180):(tall?250:225));
  let fs=ph?(tall?170:140):(tall?230:200);while(tw(d.name,`900 ${fs}px ${SANS}`)>800&&fs>64)fs-=4;
  const hasFull=d.full&&d.full!==d.name,facts=[d.origin&&['ORIGINE',d.origin],d.fete&&['FÊTE',d.fete]].filter(Boolean);
@@ -85,7 +86,8 @@ async function ciel(d,fk,v='mobile'){const{c,g,Hd,tall,shape,text,tw,wrap,logo,d
  let y=deco+gu+30;
  /* ruban + petits nuages */
  shape('cl',160,y-30,96,C.hollow,.95);shape('cl',845,y-14,74,tint,.8);
- {const lab=d.duo?'NOTRE PRÉNOM':'MON PRÉNOM',lw=tw(lab,`800 21px ${SANS}`,7),rw=lw+70,rh=48,ry=y-7-rh/2,rx=cx-rw/2;
+ ribbon(y);
+ function ribbon(y){const lab=d.duo?'NOTRE PRÉNOM':'MON PRÉNOM',lw=tw(lab,`800 21px ${SANS}`,7),rw=lw+70,rh=48,ry=y-7-rh/2,rx=cx-rw/2;
   g.fillStyle='#9E2A30';[[rx,1],[rx+rw,-1]].forEach(([ex,sg])=>{g.beginPath();g.moveTo(ex-sg*8,ry+12);g.lineTo(ex-sg*52,ry+12);g.lineTo(ex-sg*36,ry+12+rh/2);g.lineTo(ex-sg*52,ry+12+rh);g.lineTo(ex-sg*8,ry+12+rh);g.closePath();g.fill()});
   g.fillStyle='#7A1F24';[[rx,1],[rx+rw,-1]].forEach(([ex,sg])=>{g.beginPath();g.moveTo(ex,ry+rh);g.lineTo(ex-sg*8,ry+12+rh);g.lineTo(ex-sg*8,ry+rh);g.closePath();g.fill()});
   g.fillStyle=C.yes;g.beginPath();g.roundRect?g.roundRect(rx,ry,rw,rh,6):g.rect(rx,ry,rw,rh);g.fill();
@@ -93,15 +95,7 @@ async function ciel(d,fk,v='mobile'){const{c,g,Hd,tall,shape,text,tw,wrap,logo,d
   text(lab,cx,y,`800 21px ${SANS}`,C.paper,7)}
  y+=gu*.7+fs*.86;text(d.name,cx,y,`900 ${fs}px ${SANS}`,C.ink);y+=fs*.22;
  if(hasFull){y+=34;text(d.full.toUpperCase(),cx,y,`700 24px ${SANS}`,C.ink2,5);y+=8}
- if(ph){/* grand cadre photo, haut arrondi en arche, bord papier, filet doré, nuages aux coins */
-  const pw=Math.min(tall?700:640,phH*1.3),px=cx-pw/2,py=y+gu+4,r=Math.min(pw/2,140);
-  const frame=(o)=>{g.beginPath();g.moveTo(px-o,py+phH+o-28);g.lineTo(px-o,py+r);g.arcTo(px-o,py-o,px+r,py-o,r+o);g.lineTo(px+pw-r,py-o);g.arcTo(px+pw+o,py-o,px+pw+o,py+r,r+o);g.lineTo(px+pw+o,py+phH+o-28);g.arcTo(px+pw+o,py+phH+o,px+pw-28,py+phH+o,28+o);g.lineTo(px+28,py+phH+o);g.arcTo(px-o,py+phH+o,px-o,py+phH-28,28+o);g.closePath()};
-  g.save();g.shadowColor='rgba(74,31,20,.18)';g.shadowBlur=26;g.shadowOffsetY=8;g.fillStyle='#FFFDF8';frame(14);g.fill();g.restore();
-  g.save();frame(0);g.clip();cover(g,ph,px,py,pw,phH);g.restore();
-  g.strokeStyle='rgba(201,164,106,.8)';g.lineWidth=1.6;frame(7);g.stroke();
-  shape('cl',px-10,py+phH-6,150,C.hollow);shape('cl',px+pw+16,py+phH-14,130,tint,.95);shape('ht',px+pw-14,py+18,34,C.yes);shape('st',px-26,py+40,24,C.star);shape('st',px+pw+30,py+phH*.45,16,C.star,.85);
-  y=py+phH+gu+18}
- else{y+=gu*.8;g.strokeStyle='rgba(128,64,46,.35)';g.lineWidth=1.6;g.beginPath();g.moveTo(330,y);g.lineTo(478,y);g.moveTo(522,y);g.lineTo(670,y);g.stroke();shape('st',cx,y,22,C.star);y+=10}
+ {y+=gu*.8;g.strokeStyle='rgba(128,64,46,.35)';g.lineWidth=1.6;g.beginPath();g.moveTo(330,y);g.lineTo(478,y);g.moveTo(522,y);g.lineTo(670,y);g.stroke();shape('st',cx,y,22,C.star);y+=10}
  if(L.length){y+=(ph?0:gu)+ms*.8;L.forEach((l,i)=>text(l,cx,y+i*ms*1.25,`italic 400 ${ms}px ${SERIF}`,C.ink));y+=(L.length-1)*ms*1.25}
  if(facts.length){if(ph){y+=gu*.6+30;let fz=22;while(tw(factLine,`800 ${fz}px ${SANS}`)>780&&fz>15)fz--;text(factLine,cx,y,`800 ${fz}px ${SANS}`,C.ink2)}
   else{const yf=y+gu+38,cw=Math.min(270,820/facts.length),x0=cx-cw*facts.length/2;
@@ -110,12 +104,41 @@ async function ciel(d,fk,v='mobile'){const{c,g,Hd,tall,shape,text,tw,wrap,logo,d
     else{while(tw(vv,`800 ${vs}px ${SANS}`)>cw-24&&vs>18)vs--;text(vv,fx,yf+44,`800 ${vs}px ${SANS}`,C.ink)}
     if(i){g.strokeStyle='rgba(128,64,46,.25)';g.lineWidth=1.4;g.beginPath();g.moveTo(x0+cw*i,yf-22);g.lineTo(x0+cw*i,yf+56);g.stroke()}});y=yf+56}}
  /* date + logo en médaillon */
- const sig='Choisi le '+day,ySig=Math.min(by-(ph?(tall?165:140):(tall?205:185)),y+gu+40);
- text(sig,cx,ySig,`italic 400 30px ${SERIF}`,C.ink2);{const sw=tw(sig,`italic 400 30px ${SERIF}`)/2+34;shape('ht',cx-sw,ySig-10,20,C.yes,.85);shape('ht',cx+sw,ySig-10,20,C.yes,.85)}
- {const lw=330,lh=84,lx=cx-lw/2,ly=Hd-46-lh-14;g.save();g.shadowColor='rgba(74,31,20,.16)';g.shadowBlur=18;g.shadowOffsetY=4;g.fillStyle=C.paper;g.beginPath();g.roundRect?g.roundRect(lx,ly,lw,lh,lh/2):g.rect(lx,ly,lw,lh);g.fill();g.restore();
+ const ySig=Math.min(by-(ph?(tall?165:140):(tall?205:185)),y+gu+40);
+ signature(ySig);logoBadge();return c;
+ function signature(ySig){text(sig,cx,ySig,`italic 400 30px ${SERIF}`,C.ink2);const sw=tw(sig,`italic 400 30px ${SERIF}`)/2+34;shape('ht',cx-sw,ySig-10,20,C.yes,.85);shape('ht',cx+sw,ySig-10,20,C.yes,.85)}
+ function logoBadge(){const lw=330,lh=84,lx=cx-lw/2,ly=LY;g.save();g.shadowColor='rgba(74,31,20,.16)';g.shadowBlur=18;g.shadowOffsetY=4;g.fillStyle=C.paper;g.beginPath();g.roundRect?g.roundRect(lx,ly,lw,lh,lh/2):g.rect(lx,ly,lw,lh);g.fill();g.restore();
   g.strokeStyle='rgba(128,64,46,.28)';g.lineWidth=1.4;g.beginPath();g.roundRect?g.roundRect(lx+6,ly+6,lw-12,lh-12,(lh-12)/2):g.rect(lx+6,ly+6,lw-12,lh-12);g.stroke();
   logo(cx,ly+lh/2+13,36)}
- return c}
+ /* Avec photo : blocs mesurés (ruban, prénom, nom complet, photo, sens, origine/fête, date) puis espaces égaux entre
+    le décor du haut et le logo ; la photo prend la place restante (bornée), le surplus va aux espaces. */
+ function photoLayout(){
+  const top=deco+(tall?26:16)+(v==="arc"?20:0),bot=LY-(tall?30:22);
+  let fs=tall?178:132;while(tw(d.name,`900 ${fs}px ${SANS}`)>820&&fs>64)fs-=4;
+  g.font=`900 ${fs}px ${SANS}`;const nm=g.measureText(d.name),asc=nm.actualBoundingBoxAscent||fs*.74,desc=nm.actualBoundingBoxDescent||0;
+  const hasFull=d.full&&d.full!==d.name,facts=[d.origin,d.fete&&'Fête le '+d.fete].filter(Boolean),factLine=facts.join('   ·   ');
+  let ms=tall?36:32,L=[];if(d.meaning){g.font=`italic 400 ${ms}px ${SERIF}`;L=wrap('« '+d.meaning+' »',780);if(L.length>1){ms=tall?32:28;g.font=`italic 400 ${ms}px ${SERIF}`;L=wrap('« '+d.meaning+' »',820)}L=L.slice(0,2)}
+  let fz=tall?24:22;while(facts.length&&tw(factLine,`800 ${fz}px ${SANS}`)>800&&fz>15)fz--;
+  const hRib=60,gRN=tall?30:24,hFull=hasFull?(tall?34:28)+18:0,pad=14,over=40,lh=ms*1.25,
+   hMean=L.length?ms*.74+(L.length-1)*lh+ms*.2:0,hFact=facts.length?(L.length?(tall?22:18):0)+fz*.74:0,hDate=(hMean||hFact?(tall?32:26):0)+24,
+   fixed=hRib+gRN+asc+desc+hFull+2*pad+over+hMean+hFact+hDate,free=bot-top-fixed,nG=3.5;
+  const phH=Math.round(Math.max(tall?380:300,Math.min(tall?800:600,free-nG*(tall?44:30)))),G=Math.max(14,(free-phH)/nG);
+  let y=top+G*.5;
+  shape('cl',160,y+4,96,C.hollow,.95);shape('cl',845,y+20,74,tint,.8);ribbon(y+31);y+=hRib+gRN;
+  text(d.name,cx,y+asc,`900 ${fs}px ${SANS}`,C.ink);y+=asc+desc;
+  if(hasFull){y+=hFull;text(d.full.toUpperCase(),cx,y,`700 24px ${SANS}`,C.ink2,5)}
+  /* grand cadre photo, haut arrondi en arche, bord papier, filet doré, nuages aux coins */
+  const pw=Math.min(tall?720:660,Math.max(phH*.82,560)),px=cx-pw/2,py=y+G+pad,r=Math.min(pw/2,150),q=28;
+  const frame=o=>{g.beginPath();g.moveTo(px-o,py+phH+o-q);g.lineTo(px-o,py+r);g.arcTo(px-o,py-o,px+r,py-o,r+o);g.lineTo(px+pw-r,py-o);g.arcTo(px+pw+o,py-o,px+pw+o,py+r,r+o);g.lineTo(px+pw+o,py+phH+o-q);g.arcTo(px+pw+o,py+phH+o,px+pw-q,py+phH+o,q+o);g.lineTo(px+q,py+phH+o);g.arcTo(px-o,py+phH+o,px-o,py+phH-q,q+o);g.closePath()};
+  g.save();g.shadowColor='rgba(74,31,20,.18)';g.shadowBlur=26;g.shadowOffsetY=8;g.fillStyle='#FFFDF8';frame(pad);g.fill();g.restore();
+  g.save();frame(0);g.clip();cover(g,ph,px,py,pw,phH);g.restore();
+  g.strokeStyle='rgba(201,164,106,.8)';g.lineWidth=1.6;frame(7);g.stroke();
+  shape('cl',px-4,py+phH+2,150,C.hollow);shape('cl',px+pw+8,py+phH-6,130,tint,.95);shape('ht',px+pw-14,py+18,34,C.yes);shape('st',px-30,py+44,24,C.star);shape('st',px+pw+32,py+phH*.45,16,C.star,.85);
+  y=py+phH+pad+over+G;
+  L.forEach((l,i)=>text(l,cx,y+ms*.74+i*lh,`italic 400 ${ms}px ${SERIF}`,C.ink));y+=hMean;
+  if(facts.length){y+=hFact;text(factLine,cx,y,`800 ${fz}px ${SANS}`,C.ink2)}
+  y+=hDate;signature(y);logoBadge();return c}
+}
 const STY={mobile:'Mobile',nuages:'Nuages',etoiles:'Étoiles',arc:'Arc-en-ciel'};
 /* d = {name, sex:'f'|'m'|'x', meaning, origin, fete, full, duo, date, photo?} · st = clé de STY */
 async function draw(d,fk,st){await fonts();if(!paths)paths=Object.fromEntries(Object.entries(P).map(([k,v])=>[k,new Path2D(v)]));return ciel(d,fk,STY[st]?st:'mobile')}
