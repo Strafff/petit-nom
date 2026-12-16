@@ -10,7 +10,7 @@ const ord=n=>n===1?'1er':fmt(n)+'e';
 const fmt=n=>n.toLocaleString('fr-FR');
 const DEC=['1900','1910','1920','1930','1940','1950','1960','1970','1980','1990','2000','2010','2020'];
 const IC={
-ban:'<circle cx="12" cy="12" r="9"/><path d="M5.7 5.7l12.6 12.6"/>',
+ban:'<circle cx="12" cy="12" r="9"/><path d="M5.7 5.7l12.6 12.6"/>',pen:'<path d="M4 20l4-1L19 8l-3-3L5 16z"/><path d="M14 7l3 3"/>',plus:'<path d="M12 5v14M5 12h14"/>',
 swipe:'<path d="M8 4h9a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/><path d="M4 7v10"/>',
 list:'<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/>',
 cup:'<path d="M8 4h8v5a4 4 0 0 1-8 0V4z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8"/>',
@@ -110,6 +110,7 @@ const OK={sx:['all','f','m'],len:['all','c','m','l'],pop:['all','Très courant',
 const REN={"Elie":"Élie","Eve":"Ève","Emilien":"Émilien","Emeline":"Émeline","Eloi":"Éloi","Elodie":"Élodie","Emeric":"Éméric","Eglantine":"Églantine","Emerick":"Émerick","Eliane":"Éliane","Evelyne":"Évelyne","Alisee":"Alisée","Eliette":"Éliette","Amedee":"Amédée","Yolene":"Yolène","Desiree":"Désirée","Karene":"Karène","Sosthene":"Sosthène","Irenee":"Irénée","Thimothee":"Thimothée","Alysee":"Alysée","Evariste":"Évariste","Aglaee":"Aglaée","Ephrem":"Éphrem","Emerence":"Émerence","Dorothee":"Dorothée","Leontin":"Léontin","Carene":"Carène","Euphemie":"Euphémie","Emilienne":"Émilienne","Leonne":"Léonne","Emelie":"Émélie","Evodie":"Évodie","Emerance":"Émérance","Kleber":"Kléber","Etiennette":"Étiennette","Guylene":"Guylène","Leonide":"Léonide","Expedit":"Expédit","Leoncie":"Léoncie","Arthemise":"Arthémise","Fortunee":"Fortunée","Klebert":"Klébert","Epiphane":"Épiphane","Philogene":"Philogène","Fenelon":"Fénelon","Sosthenes":"Sosthènes","Timoleon":"Timoléon","Elysee":"Élysée","Honoree":"Honorée","Alphee":"Alphée","Gislene":"Gislène","Leonarde":"Léonarde","Artemise":"Artémise","Erasme":"Érasme","Guilene":"Guilène","Pantaleon":"Pantaléon","Felicitee":"Félicitée","Clebert":"Clébert","Diogene":"Diogène","Heribert":"Héribert","Zoee":"Zoée","Eve-Marie":"Ève-Marie","Cloee":"Cloée","Violene":"Violène","Valene":"Valène","Emilie-Rose":"Émilie-Rose","Thimotee":"Thimotée","Eve-Anne":"Ève-Anne","Epiphanie":"Épiphanie","Leonia":"Léonia","Tymothee":"Tymothée","Expedite":"Expédite"};
 function valid(o){/* migration et validation de ce qui est chargé */
  if(!o||(o.v!==1&&o.v!==2)||!o.sess||!o.sess.solo||!o.sess.duo)return null;
+ (Array.isArray(o.custom)?o.custom:[]).forEach(c=>regCustom(c,'me'));(Array.isArray(o.cuR)?o.cuR:[]).forEach(c=>regCustom(c,String(c&&c.by||'Partenaire').slice(0,30)));
  const s=Object.assign(blank(),o);s.v=2;if(!s.dev)s.dev=rid(10);
  if(!/^[A-Z0-9]{8}$/.test(s.code||''))s.code=rid(8);if(s.joined&&!/^[A-Z0-9]{8}$/.test(s.joined))s.joined='';/* codes à 4 caractères (avant v2.8) remplacés : trop faciles à deviner */
  for(const k of['solo','duo']){const x=Object.assign(newSess(),s.sess[k]);x.V=x.V||{};
@@ -119,7 +120,9 @@ function valid(o){/* migration et validation de ce qui est chargé */
   x.round=Object.assign({n:1,size:20,cnt:0},x.round);if(![20,50,100].includes(x.round.size))x.round.size=20;
   if(x.tri&&!Array.isArray(x.tri.q))x.tri=null;
   x.fin=Object.assign({pool:null,dec:{},veto:[],res:{A:'',B:''}},x.fin);if(x.fin.pool)x.fin.pool=x.fin.pool.map(n=>REN[n]||n).filter(n=>BY[n]);
-  if(!['mix','pop','rand'].includes(x.order))x.order='mix';s.sess[k]=x}
+  if(!['mix','pop','rand'].includes(x.order))x.order='mix';
+  {const L=x.lf;x.lf=k==='duo'&&L&&typeof L.id==='string'&&Array.isArray(L.pool)?{id:L.id.slice(0,12),t:+L.t||0,pool:L.pool.filter(n=>BY[n]),p:L.p&&typeof L.p==='object'?L.p:{}}:null}s.sess[k]=x}
+ s.custom=(Array.isArray(s.custom)?s.custom:[]).filter(c=>c&&BY[c.n]&&BY[c.n].cu==='me');s.cuR=(Array.isArray(s.cuR)?s.cuR:[]).filter(c=>c&&BY[c.n]&&BY[c.n].cu);if(!s.notes||typeof s.notes!=='object'||Array.isArray(s.notes))s.notes={};
  if(!['swipe','list','fin','duo'].includes(s.tab))s.tab='swipe';return s}
 let keepF=null,S=null,db=null,uid=null,saveT=null,remote={},unsub=null,dbState='wait';
 function save(){S.at=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}clearTimeout(saveT);saveT=setTimeout(pushDb,1200)}
@@ -136,6 +139,24 @@ const NV=()=>Array.isArray(S.never)?S.never:(S.never=[]);
 function nvSet(){const z=new Set(NV());Object.values(remote||{}).forEach(r=>(r.never||[]).forEach(n=>z.add(n)));return z}
 function nvAdd(n){if(!NV().includes(n))NV().push(n)}
 function nvDel(n){S.never=NV().filter(m=>m!==n)}
+/* v4.2 C : notes privées. Elles restent sur ce téléphone : jamais envoyées, ni à l'autre parent ni dans la sauvegarde en ligne */
+const NOTES=()=>S.notes&&typeof S.notes==='object'&&!Array.isArray(S.notes)?S.notes:(S.notes={});
+const noteOf=n=>{const t=S&&NOTES()[n];return typeof t==='string'?t:''};
+function setNote(n,t){t=String(t||'').slice(0,400);if(t.trim())NOTES()[n]=t;else delete NOTES()[n]}
+/* v4.2 A : prénoms ajoutés par les parents (absents des 15 000 prénoms du fichier INSEE) */
+const NAME_RE=/^[A-Za-zÀ-ÖØ-öø-ÿŒœ]+(?:[ '-][A-Za-zÀ-ÖØ-öø-ÿŒœ]+)*$/;
+function cleanName(t){t=String(t||'').trim().replace(/\s+/g,' ').replace(/[’`]/g,"'");if(t.length<2||t.length>30||!NAME_RE.test(t))return'';return t.toLowerCase().replace(/(^|[ '-])(\p{L})/gu,(m,a,b)=>a+b.toUpperCase())}
+const syl=n=>Math.max(1,(norm(n).replace(/e$/,'').match(/[aeiouy]+/g)||[]).length);
+function mkCustom(n,s,by){return{sb:[],n,s:s==='m'?'m':'f',x:s==='x',r:Array(13).fill(0),o:'',m:'',y:syl(n),v:[],i:-1,r25:0,c25:0,t5:null,py:0,rk:0,pop:'Rare',tr:'stable',st:[],peak:12,fe:'',k:norm(n),cu:by||'me'}}
+function regCustom(o,by){const n=cleanName(o&&o.n);if(!n)return null;if(BY[n])return BY[n].cu?BY[n]:null;const x=mkCustom(n,o.s,by);D.push(x);BY[n]=x;poolCache.key='';return x}
+const CU=()=>Array.isArray(S.custom)?S.custom:(S.custom=[]);
+const nmOf=v=>v&&v!=='Parent'&&v!=='Partenaire'?v:pname();
+const cuBy=x=>x.cu==='me'?'toi':nmOf(x.cu);
+const findName=t=>{const k=norm(t);return k?D.find(x=>x.k===k)||null:null};
+const desc=x=>x.cu?'Ajouté par '+cuBy(x):x.m||peakLabel(x);
+function addCustom(n,s,t){const x=regCustom({n,s},'me');if(!x)return null;if(!CU().some(o=>o.n===x.n))CU().push({n:x.n,s:s==='x'?'x':s==='m'?'m':'f'});setVote(x.n,t==='h'?'h':'y');return x}
+function delCustom(n){S.custom=CU().filter(o=>o.n!==n);for(const k of['solo','duo'])for(const w of['A','B']){const v=S.sess[k].V[w];delete v.votes[n];v.hist=v.hist.filter(h=>h.n!==n)}
+ const i=D.findIndex(x=>x.n===n&&x.cu==='me');if(i>=0){D.splice(i,1);delete BY[n]}poolCache.key='';delete NOTES()[n];save()}
 function partnerSets(){const s=S.sess.duo,y=new Set(yesOf(s.V.B)),h=new Set(heartsOf(s.V.B));
  Object.values(remote).forEach(r=>{r.yes.forEach(n=>y.add(n));r.hearts.forEach(n=>h.add(n))});return{y,h}}
 function matches(){if(S.mode!=='duo')return[];const p=partnerSets().y,a=S.sess.duo.V.A,z=nvSet();return yesOf(a).filter(n=>p.has(n)&&!z.has(n)).sort((x,z)=>(a.votes[z]==='h')-(a.votes[x]==='h'))}
@@ -179,11 +200,14 @@ function tasteOrder(base,v){const t=tasteInfo(v);if(!t.on)return base;
  tasteC={key,list};return list}
 function deck(){const s=ses(),v=cur().votes;
  const z=nvSet();if(s.tri){return s.tri.q.slice(s.tri.i).filter(n=>v[n]&&v[n]!=='n'&&!z.has(n)).map(n=>BY[n])}
- const L=tasteOrder(pool(),cur()).filter(x=>!v[x.n]&&!z.has(x.n));if(S.mode!=='duo')return L;
+ let L=tasteOrder(pool(),cur()).filter(x=>!v[x.n]&&!z.has(x.n));if(S.mode!=='duo')return L;
+ /* v4.2 : les prénoms ajoutés par l'autre parent arrivent en premier, quels que soient les filtres */
+ const C=D.filter(x=>x.cu&&x.cu!=='me'&&!v[x.n]&&!z.has(x.n));if(C.length){const cs=new Set(C);L=[...C,...L.filter(x=>!cs.has(x))]}
  /* À deux : les oui de l'autre parent passent en premier (une carte sur deux), pour faire naître les matchs vite */
  const s2=ses(),o=s2.who==='A'?partnerSets().y:new Set(yesOf(s2.V.A));if(!o.size)return L;
  const P=L.filter(x=>o.has(x.n));if(!P.length)return L;const Q=L.filter(x=>!o.has(x.n)),out=[];
- let t=(s2.round.cnt||0)%2===0;while(P.length||Q.length){const a=t&&P.length||!Q.length?P:Q;out.push(a.shift());t=!t}return out}
+ let t=(s2.round.cnt||0)%2===0;while(P.length||Q.length){const a=t&&P.length||!Q.length?P:Q;out.push(a.shift());t=!t}
+ if(C.length){const cs=new Set(C);return[...C,...out.filter(x=>!cs.has(x))]}return out}
 function fltLabel(f){const p=[f.sx==='f'?'Filles':f.sx==='m'?'Garçons':'Filles et garçons'];
  if(f.sty!=='all')p.push(styL(f).map(k=>STY_S[k]).join(' + '));
  if(f.pop!=='all')p.push(f.pop);if(f.len!=='all')p.push({c:'Courts',m:'Moyens',l:'Longs'}[f.len]);
@@ -221,12 +245,17 @@ const FE_PAYS={it:'calendrier italien',es:'calendrier espagnol',pt:'calendrier p
 function feLabel(x,long){if(!x.fe)return long?'Pas de saint de ce nom au calendrier':'Aucune';const [a,rt]=x.fe.split('>'),[d,cc]=a.split('@'),j=+d.slice(2),t=(j===1?'1er':j)+' '+MOIS[+d.slice(0,2)-1];return long?t+(rt?' (par variante de '+esc(rt)+')':'')+(cc?' (fête au '+(FE_PAYS[cc]||cc)+')':''):t}
 function card(x,cls=''){const prox=proches(x);return`<div class="card ${x.s} ${cls}">
  <div class="ctop"><span class="badge">${sexLabel(x)}</span><span class="ctr"><button class="nvb" data-vote="x" aria-label="Jamais : ne plus jamais proposer ${esc(x.n)}">${ic('ban',15)}Jamais</button>${sayBtn(x.n)}</span></div>
- <div class="nm" style="${nmStyle(x.n)}">${esc(x.n)}</div><div class="sens${x.m?'':' none'}">${x.m?'« '+esc(x.m)+' »':'Sens pas encore connu'}</div>
+ <div class="nm" style="${nmStyle(x.n)}">${esc(x.n)}</div>${x.cu?`<div class="sens none">Prénom ajouté par ${esc(cuBy(x))}</div>
+ <div class="panel"><div class="facts"><div><small>Ajouté par</small><b>${esc(cuBy(x)==='toi'?'Toi':cuBy(x))}</b></div><div><small>Fête</small><b>Inconnue</b></div><div><small>Rythme</small><b>${pl(x.y,'syllabe')}</b></div></div>
+ <div class="facts f2"><div><small>Nés en 2025</small><b>Hors liste</b></div><div><small>Sur 5 ans</small><b>Hors liste</b></div><div><small>Année record</small><b>Hors liste</b></div></div>
+ <div class="pr opt"><span>Chiffres</span><span>Pas dans le fichier INSEE de Petit Nom</span></div>
+ ${S.nom?`<div class="pr opt"><span>Avec ton nom</span><span class="se">${esc(withNom(x.n))}</span></div>`:''}
+ <button class="pr link" data-a="fiche" data-n="${esc(x.n)}"><span style="color:var(--ink)">Fiche complète</span>${ic('chev',18)}</button></div></div>`:`<div class="sens${x.m?'':' none'}">${x.m?'« '+esc(x.m)+' »':'Sens pas encore connu'}</div>
  <div class="panel"><div class="facts"><div><small>Origine</small><b>${esc(x.o||'Inconnue')}</b></div><div><small>Fête</small><b>${feLabel(x)}</b></div><div><small>En France</small><b>${esc(x.pop)}</b></div></div>
  <div class="facts f2"><div><small>Nés en 2025</small><b>${x.c25?fmt(x.c25):'Très rare'}</b></div><div><small>Sur 5 ans</small><b class="tv ${t5Cls(x)}">${x.t5===999?'Nouveau':x.t5===null?'Trop rare':(t5Cls(x)==='up'?'↗ ':t5Cls(x)==='down'?'↘ ':'→ ')+(x.t5>0?'+':x.t5<0?'−':'')+fmt(Math.abs(x.t5))+' %'}</b></div><div><small>Année record</small><b>${x.py||'Inconnue'}</b></div></div>
  <div class="pr opt"><span>Proches</span><span>${prox.length?prox.map(esc).join(' · '):'Aucun'}</span></div>
  ${S.nom?`<div class="pr opt"><span>Avec ton nom</span><span class="se">${esc(withNom(x.n))}</span></div>`:''}
- <button class="pr link" data-a="fiche" data-n="${esc(x.n)}"><span style="color:var(--ink)">Fiche complète</span>${ic('chev',18)}</button></div></div>`}
+ <button class="pr link" data-a="fiche" data-n="${esc(x.n)}"><span style="color:var(--ink)">Fiche complète</span>${ic('chev',18)}</button></div></div>`}`}
 function miniCard(x,cls){return`<div class="card ${x.s} ${cls}"><div class="ctop"><span class="badge">${sexLabel(x)}</span>${x.s==='f'?`<span class="spark">${ic('spark',16,2.2)}</span>`:''}</div><div class="nm">${esc(x.n)}</div><div class="sens">« ${esc(x.m)} »</div></div>`}
 function swComp(attr,f){const on=f.comp!=='no';return`<button class="swc" ${attr}="comp" data-v="${on?'no':'all'}" role="switch" aria-checked="${on}"><span><b>Prénoms composés</b><small>${f.comp==='only'?'Seulement les composés':on?'Inclus (Marie-Lou, Jean-Paul…)':'Exclus de la partie'}</small></span><i aria-hidden="true"></i></button>`}
 const STY_O=[['all','Tous les styles','Aucun tri sur le style'],['classic','Classiques','Parmi les 500 plus donnés pendant au moins 10 des 13 périodes depuis 1900'],['retro','Rétro','Au sommet avant 1960, d’après les naissances INSEE ; certains reviennent à la mode'],['era','Vintage','Au sommet entre 1960 et 1999, d’après les naissances INSEE'],['modern','Modernes','Au sommet depuis 2000 et vraiment donnés aujourd’hui (au moins 20 bébés en 2025 ou parmi les 2 000 premiers), d’après l’INSEE'],['roots','Racines','D’origine biblique, grecque, latine, germanique ou française'],['world','Du monde','D’origine arabe, berbère, turque, anglaise, italienne, espagnole, slave, asiatique, africaine et plus'],['nature','Nature','Leur sens évoque une fleur, un astre, un animal ou la mer'],['myth','Légendes','Venus de la mythologie, des légendes et des héros'],['reg','Régionaux','Bretons, basques, occitans, celtes ou provençaux']];
@@ -237,7 +266,7 @@ function optList(attr,id,opts,f){normF(f);
 function seg(id,opts,val){return`<div class="seg" role="group">${opts.map(([v,l])=>`<button data-seg="${id}" data-v="${v}" aria-pressed="${v===val}">${l}</button>`).join('')}</div>`}
 const av=x=>`<span class="av ${x.s}" aria-hidden="true">${esc(x.n[0])}</span>`;
 function row(n,o={}){const x=BY[n],st=cur().votes[n];return`<div class="li" data-row="${esc(n)}">${o.del?`<button class="del" data-a="remove" data-n="${esc(n)}" aria-label="Supprimer ${esc(n)}" tabindex="-1">${ic('no',18)}<span>Supprimer</span></button>`:''}<div class="in">
- ${av(x)}<button class="tx" data-a="fiche" data-n="${esc(n)}"><div class="n">${esc(n)}</div><div class="d">${esc(o.d||x.m||peakLabel(x))}</div></button>
+ ${av(x)}<button class="tx" data-a="fiche" data-n="${esc(n)}"><div class="n">${esc(n)}</div><div class="d">${esc(o.d||desc(x))}</div>${noteOf(n)?`<div class="nt">${ic('pen',13)}${esc(noteOf(n))}</div>`:''}</button>
  ${o.back?`<button class="back" data-a="unnever" data-n="${esc(n)}">Remettre</button>`:''}${o.star!==false?`<button class="star ${st==='h'?'on':''}" data-a="star" data-n="${esc(n)}" aria-label="${st==='h'?'Retirer le coup de cœur de '+esc(n):'Coup de cœur pour '+esc(n)}" aria-pressed="${st==='h'}">${st==='h'?icf('heart',22):ic('heart',22)}</button>`:''}</div></div>`}
 function pic(k){return k==='medal'?ILL.medal():ILL.sleep()}
 
@@ -284,7 +313,7 @@ function vList(){const v=cur(),c=counts();let lt=S.lt;if(lt==='m'&&S.mode!=='duo
  let h=`<div class="lh">${ILL.listHead()}<h1 class="h1">Ta liste</h1></div><label class="search">${ic('search',18)}<span class="sr">Chercher un prénom</span><input id="q" type="search" placeholder="Chercher parmi ${fmt(D.length)} prénoms" value="${esc(q)}" autocomplete="off"></label>`;
  if(q.trim()){const k=norm(q.trim());const r=D.filter(x=>x.k.includes(k)||(x.m&&norm(x.m).includes(k))||(x.o&&norm(x.o).includes(k)));
   r.sort((a,b)=>(b.k.startsWith(k))-(a.k.startsWith(k))||(a.rk||1e6)-(b.rk||1e6));
-  h+=`<div class="gl">${pl(r.length,'résultat')}</div>`+(r.length?`<div class="grp">${r.slice(0,qMax).map(x=>row(x.n,{d:(x.m||peakLabel(x))+' · '+({y:'oui',h:'coup de cœur',n:'non'}[v.votes[x.n]]||'pas encore vu')})).join('')}</div>${r.length>qMax?`<button class="more" data-a="qmore">Voir ${Math.min(40,r.length-qMax)} de plus</button>`:''}`:`<p class="note">Aucun prénom ne contient « ${esc(q)} ».</p>`);return h}
+  h+=`<div class="gl">${pl(r.length,'résultat')}</div>`+(r.length?`<div class="grp">${r.slice(0,qMax).map(x=>row(x.n,{d:desc(x)+' · '+({y:'oui',h:'coup de cœur',n:'non'}[v.votes[x.n]]||'pas encore vu')})).join('')}</div>${r.length>qMax?`<button class="more" data-a="qmore">Voir ${Math.min(40,r.length-qMax)} de plus</button>`:''}`:`<p class="note">Aucun prénom ne contient « ${esc(q)} ».</p>`)+(addOffer(q).replace('data-addn','data-a="addname" data-n'));return h}
  h+=seg('lt',opts,lt);if(lt!=='m'&&lt!=='nv'&&yesOf(v).length)h+=`<p class="note lhelp">Glisse une ligne vers la gauche pour faire apparaître « Supprimer ». Touche le cœur pour l'envoyer en finale.</p>`;/* v2.9 : l'aide en haut, plus jamais cachée sous le bouton de la finale */
  const hearts=heartsOf(v),others=yesOf(v).filter(n=>v.votes[n]!=='h');
  const grp=(t,arr,o)=>arr.length?`<div class="gl">${t}</div><div class="grp">${arr.map(n=>row(n,o)).join('')}</div>`:'';
@@ -293,7 +322,9 @@ function vList(){const v=cur(),c=counts();let lt=S.lt;if(lt==='m'&&S.mode!=='duo
  else if(!yesOf(v).length)h+=`<div class="empty">${pic()}<div class="h1">Ta liste dort encore</div><p>Swipe quelques prénoms : tes oui et tes coups de cœur viendront ici.</p><button class="btn" data-tab="swipe" style="max-width:260px;margin:0 auto">${ic('swipe',20)} Commencer à swiper</button></div>`;
  else if(lt==='hearts')h+=hearts.length?grp('En finale',hearts,{del:true}):`<p class="note">Aucun coup de cœur. Touche le cœur d'un prénom pour l'envoyer en finale.</p>`;
  else h+=grp('En finale',hearts,{del:true})+grp('Autres oui',others,{del:true});
+ h+=`<button class="more addl" data-a="addname">${ic('plus',18)} Ajouter un prénom absent de la liste</button>`;
  const fp=finPool(),f=ses().fin,running=f.pool&&!runFin().done;
+ if(S.mode==='duo'&&ses().lf)return h+`<div class="fix"><button class="btn" data-tab="fin">${ic('cup',20)} Reprendre la finale à deux</button></div>`;
  h+=`<div class="fix"><button class="btn" data-a="finstart" ${!running&&fp.list.length<2?'disabled':''}>${ic('cup',20)} ${running?'Reprendre la finale':'Lancer la finale · '+pl(fp.list.length,'prénom')}</button></div>`;return h}
 
 /* ---------- finale ---------- */
@@ -304,7 +335,7 @@ function eligible(n){const s=ses();if(S.mode==='duo'){return matches().includes(
 /* Finale v2.8 : tri par insertion (recherche dichotomique). Chaque duel place un prénom dans le classement,
    ce qui donne un classement complet et cohérent en ~n·log2(n) duels, au lieu d'un seul gagnant. */
 const dkey=(a,b)=>a<b?a+'|'+b:b+'|'+a;
-function runFin(){const f=ses().fin;const p=(f.pool||[]).filter(n=>BY[n]&&!f.veto.includes(n)&&eligible(n));const st={};p.forEach(n=>st[n]={w:0,d:0});
+function runFin(F,all){const f=F||ses().fin;const p=(f.pool||[]).filter(n=>BY[n]&&!f.veto.includes(n)&&(all||eligible(n)));const st={};p.forEach(n=>st[n]={w:0,d:0});
  const dec={};for(const k in f.dec){const[a,b]=k.split('|');if(a&&b)dec[dkey(a,b)]={w:f.dec[k],k}}
  let total=0;for(let k=1;k<p.length;k++)total+=Math.ceil(Math.log2(k+1));
  if(p.length<2)return{p,rank:p.slice(),champ:p[0],cur:null,played:[],st,total,done:true};
@@ -331,26 +362,54 @@ function pickFx(btn,after){if(RM()||!btn){after();return}const d=btn.closest('.d
  fx.innerHTML=Array.from({length:7},(_,i)=>`<span style="--x:${(i-3)*26}px;--d:${i*.04}s">${ILL.shape('heart',14+(i%3)*4,i%2?'var(--yes)':'var(--love)')}</span>`).join('');btn.appendChild(fx);
  setTimeout(after,560)}
 function vFin(){const s=ses(),f=s.fin;
+ if(S.mode==='duo'&&s.lf)return vLive();return lfBanner()+vFin2()}
+function vFin2(){const s=ses(),f=s.fin;
  if(!f.pool){const fp=finPool(),n=fp.list.length;
   const what=fp.kind==='duo'?(fp.m>1?`vos ${fp.m} prénoms communs`:fp.m===1?'votre prénom commun':'vos prénoms repêchés'):fp.kind==='hearts'?`tes ${pl(n,'coup de cœur','coups de cœur')}`:`tes ${pl(n,'oui','oui')} (tu as moins de deux coups de cœur)`;
   return`<h1 class="h1">La finale</h1><p style="color:var(--t2)">Les prénoms s'affrontent deux par deux. À chaque duel, garde celui que tu préfères. Petit Nom les range au fur et à mesure : à la fin, tu as un classement complet, du 1er au dernier.</p>
   <p class="note">Elle se joue avec ${what}.</p>${S.mode==='duo'?rescueUI():''}
-  <button class="btn" data-a="finstart" ${n<2?'disabled':''} style="margin-top:16px">${ic('cup',20)} Lancer avec ${pl(n,'prénom')}</button>${n<2?`<p class="note">${S.mode==='duo'?'Il faut au moins deux prénoms communs ou repêchés.':'Il faut au moins deux prénoms retenus.'}</p>`:''}`}
+  ${S.mode==='duo'&&peerOn()&&n>=2?`<button class="btn" data-a="lfstart" style="margin-top:16px">${ic('duo',20)} Finale à deux, en direct</button><p class="note">Chacun sur son téléphone, vous faites les mêmes duels en même temps. Un duel est gagné quand vous choisissez le même prénom. À la fin, vous avez un gagnant commun.</p><button class="btn alt" data-a="finstart" style="margin-top:8px">${ic('cup',20)} Chacun sa finale · ${pl(n,'prénom')}</button>`:`<button class="btn" data-a="finstart" ${n<2?'disabled':''} style="margin-top:16px">${ic('cup',20)} Lancer avec ${pl(n,'prénom')}</button>${S.mode==='duo'&&n>=2?`<p class="note">Quand ${esc(pname())} est relié sur son téléphone, vous pouvez aussi faire la finale ensemble, en direct.</p>`:''}`}${n<2?`<p class="note">${S.mode==='duo'?'Il faut au moins deux prénoms communs ou repêchés.':'Il faut au moins deux prénoms retenus.'}</p>`:''}`}
  const r=runFin();
- if(r.done){if(!r.champ)return`<h1 class="h1">La finale</h1><p class="note">Plus assez de prénoms dans cette finale.</p><button class="btn" data-a="finreset">Recommencer la finale</button>`;
+ if(r.done)return finWin(r,s,false);
+ return finDuel(r,s,false)}
+function finWin(r,s,live){if(!r.champ)return`<h1 class="h1">La finale</h1><p class="note">Plus assez de prénoms dans cette finale.</p><button class="btn" data-a="${live?'lfquit':'finreset'}">Recommencer la finale</button>`;
   const x=BY[r.champ],rank=r.rank,chosen=s.chosen===x.n,N=rank.length;
   const SP=[[1,14,14],[90,8,18],[95,62,12],[-1,78,10]];const wk='W'+x.n+r.played.length,wnew=wk!==finKey;finKey=wk;
   return`<div class="winwrap${wnew?' f-win':''}">${wnew?confetti():''}${ILL.ribbon(S.mode==='duo'?'Votre prénom':'Ton prénom')}<div style="position:relative">${SP.map(([l,t,z])=>`<span class="sp" style="left:${l}%;top:${t}%">${ILL.shape('star',z,'var(--star)')}</span>`).join('')}<div class="card ${x.s}" style="padding:22px 16px 20px">${ILL.deco()}<div class="ctop"><span class="badge">${sexLabel(x)}</span><span style="display:flex;align-items:center;gap:8px">${esc(x.o||x.pop)}${sayBtn(x.n)}</span></div>
-   <div class="nm" style="${nmStyle(x.n,84)}">${esc(x.n)}</div><div class="sens">${x.m?'« '+esc(x.m)+' »':esc(peakLabel(x))}</div><div class="rule">${esc(withNom(x.n))}</div></div></div></div>
+   <div class="nm" style="${nmStyle(x.n,84)}">${esc(x.n)}</div><div class="sens">${x.m?'« '+esc(x.m)+' »':esc(desc(x))}</div><div class="rule">${esc(withNom(x.n))}</div></div></div></div>
    <div class="two"><button class="btn alt" data-a="shareimg" data-n="${esc(x.n)}">${ic('share',18)} Créer l'affiche</button><button class="btn" data-a="choose" data-n="${esc(x.n)}">${chosen?'Choisi':'Choisir '+esc(x.n)}</button></div>
    <div class="gl">Classement</div><div class="grp">${rank.map((n,i)=>`<div class="li"><div class="in"><span class="rk">${i+1}</span>${av(BY[n])}<div class="tx"><div class="n">${esc(n)}</div><div class="d">${i===0?'<span class="lead">Gagnant</span> · ':''}${i<N-1?'Préféré à '+(N-1-i>1?(N-1-i)+' prénoms':rank[N-1]):'Dernier de ta sélection'}</div></div>${i?'':`<span class="star on" aria-hidden="true">${ILL.shape('star',22,'var(--star)')}</span>`}</div></div>`).join('')}</div>
-   ${famUI(rank)}<div class="links"><button data-a="finundo" ${r.played.length?'':'disabled'}>Duel précédent</button><button data-a="finreset">Rejouer la finale</button></div>`}
- const i=r.played.length;const[a,b]=r.cur.map(n=>BY[n]);const dk=r.cur.join('|'),fresh=dk!==finKey,prev=finKey.split('|');finKey=dk;
- const ac=(x,k)=>!fresh?'':prev.includes(x.n)?' f-stay':' f-in'+k;
+   ${live?`<p class="note" style="text-align:center">Classement commun : chaque duel a été gagné quand vous étiez d'accord tous les deux.</p>`:''}${famUI(rank)}<div class="links">${live?`<button data-a="lfquit">Terminer la finale à deux</button><button data-a="lfstart">Rejouer à deux</button>`:`<button data-a="finundo" ${r.played.length?'':'disabled'}>Duel précédent</button><button data-a="finreset">Rejouer la finale</button>`}</div>`}
+function finDuel(r,s,live){const i=r.played.length;const[a,b]=r.cur.map(n=>BY[n]);const dk=r.cur.join('|'),fresh=dk!==finKey,prev=finKey.split('|');finKey=dk;
+ const ac=(x,k)=>!fresh?'':prev.includes(x.n)?' f-stay':' f-in'+k;const k0=dkey(r.cur[0],r.cur[1]);
  return`<h1 class="h1">La finale</h1><div class="segs">${Array.from({length:Math.min(r.total,24)},(_,k)=>`<i class="${k<=Math.round(i*Math.min(r.total,24)/r.total)?'on':''}"></i>`).join('')}</div>
- <div class="row" style="margin-bottom:12px"><span><b>Duel ${i+1}</b> · ${r.total-i>1?'encore '+(r.total-i-1)+' au plus':'dernier duel'}</span><span>Touche ton préféré</span></div>
- <div class="duel${fresh?' f-new':''}">${[a,b].map((x,k)=>`<button class="card ${x.s}${ac(x,k)}" data-a="pick" data-n="${esc(x.n)}"><div class="ctop"><span class="badge">${sexLabel(x)}</span><span>${esc(x.o||x.pop)}</span></div><div class="nm" style="${nmStyle(x.n,52)}">${esc(x.n)}</div><div class="sens">${x.m?'« '+esc(x.m)+' »':esc(peakLabel(x))}</div></button>${k===0?ILL.ou():''}`).join('')}</div>
- <div class="links"><button data-a="finundo" ${i?'':'disabled'}>Duel précédent</button><button class="hot" data-a="veto">Écarter un prénom</button></div>`}
+ <div class="row" style="margin-bottom:12px"><span><b>Duel ${i+1}</b> · ${r.total-i>1?'encore '+(r.total-i-1)+' au plus':'dernier duel'}</span><span>${live?'À deux, en direct':'Touche ton préféré'}</span></div>${live?lfState(r,k0):''}
+ <div class="duel${fresh?' f-new':''}">${[a,b].map((x,k)=>`<button class="card ${x.s}${ac(x,k)}${live&&r.me[k0]===x.n?' sel':''}" data-a="${live?'lpick':'pick'}" data-n="${esc(x.n)}" aria-pressed="${live?r.me[k0]===x.n:false}"><div class="ctop"><span class="badge">${sexLabel(x)}</span><span>${esc(x.o||x.pop)}</span></div><div class="nm" style="${nmStyle(x.n,52)}">${esc(x.n)}</div><div class="sens">${x.m?'« '+esc(x.m)+' »':esc(desc(x))}</div>${live?lfTag(x.n,k0,r):''}</button>${k===0?ILL.ou():''}`).join('')}</div>
+ ${live?lfFoot(r):`<div class="links"><button data-a="finundo" ${i?'':'disabled'}>Duel précédent</button><button class="hot" data-a="veto">Écarter un prénom</button></div>`}`}
+
+/* v4.2 B : finale à deux en direct. Chaque téléphone publie ses choix dans son document duo (champ lf) ;
+   un duel est gagné quand les deux parents ont touché le même prénom. Même tri par insertion que la finale solo. */
+const lfMine=()=>S.mode==='duo'?S.sess.duo.lf||null:null;
+function lfPeer(){const L=Object.values(remote||{}).filter(r=>r.lf);return L.sort((a,b)=>b.lf.t-a.lf.t)[0]||null}
+const peerOn=()=>dbState==='on'&&Object.keys(remote||{}).length>0;
+function pushNow(){clearTimeout(saveT);pushDb()}
+function lfStart(){const fp=finPool();if(fp.list.length<2){toast('Il faut au moins deux prénoms');return}S.sess.duo.lf={id:rid(6),t:Date.now(),pool:fp.list.slice(0,60),p:{}};S.tab='fin';finKey='';save();pushNow();closeSheet();render()}
+function lfJoin(){const r=lfPeer();if(!r)return;S.sess.duo.lf={id:r.lf.id,t:r.lf.t,pool:r.lf.pool.slice(),p:{}};S.lfSeen=r.lf.id;S.tab='fin';finKey='';save();pushNow();closeSheet();render()}
+function lfQuit(){S.sess.duo.lf=null;save();pushNow();render()}
+function lfRun(){const me=lfMine(),r=lfPeer(),pr=r&&r.lf.id===me.id?r:null,pe=pr?pr.lf.p:{},dec={};
+ for(const k in me.p)if(pe[k]&&pe[k]===me.p[k])dec[k]=me.p[k];
+ const out=runFin({pool:me.pool,dec,veto:[]},true);out.me=me.p;out.pe=pe;out.peer=pr;return out}
+function lfBanner(){if(S.mode!=='duo')return'';const r=lfPeer(),me=lfMine();if(!r||(me&&me.id===r.lf.id))return'';
+ return`<div class="info lfb"><i class="ok"></i><div><b>${esc(nmOf(r.name))} lance la finale à deux</b>Faites les duels ensemble, chacun sur son téléphone.</div><button class="btn" data-a="lfjoin">Rejoindre</button></div>`}
+function lfTag(n,k,r){const m=r.me[k],o=r.pe[k],P=esc(pname());if(!m||!o||m===o)return m===n?'<span class="pk">Ton choix</span>':'';
+ return(m===n?'<span class="pk">Ton choix</span>':'')+(o===n?`<span class="pk o">Choix de ${P}</span>`:'')}
+function lfState(r,k){const m=r.me[k],o=r.pe[k],P=esc(pname());
+ if(!r.peer)return`<div class="info"><i></i><div><b>${P} n'a pas encore rejoint</b>Sur son téléphone, dans l'onglet Finale, il suffit de toucher « Rejoindre ». Tu peux déjà choisir.</div></div>`;
+ if(!m)return o?`<div class="info"><i class="ok"></i><div><b>${P} a choisi</b>À toi : touche ton préféré.</div></div>`:`<div class="info"><i class="ok"></i><div><b>Vous êtes ensemble</b>Touchez chacun votre préféré. Le duel est gagné quand vous êtes d'accord.</div></div>`;
+ if(!o)return`<div class="info"><i></i><div><b>En attente de ${P}…</b>Tu peux encore changer d'avis en touchant l'autre prénom.</div></div>`;
+ return`<div class="info warn"><i></i><div><b>Vous n'êtes pas d'accord</b>Tu préfères ${esc(m)}, ${P} préfère ${esc(o)}. Parlez-en, puis l'un de vous change son choix.</div></div><button class="btn alt lfa" data-a="lfagree" data-n="${esc(o)}">Je choisis ${esc(o)}, comme ${P}</button>`}
+function lfFoot(r){return`<div class="links"><button data-a="lfquit">Quitter la finale à deux</button><span></span></div>`}
+function vLive(){const s=ses(),r=lfRun();return r.done?finWin(r,s,true):`<h1 class="h1">La finale à deux</h1>`+finDuel(r,s,true).replace(/^<h1 class="h1">La finale<\/h1>/,'')}
 
 /* ---------- à deux ---------- */
 function vDuo(){if(S.mode!=='duo')return`<h1 class="h1">À deux</h1><p style="color:var(--t2)">Chaque parent vote de son côté, sur son téléphone ou à tour de rôle sur celui-ci. Petit Nom ne montre que vos oui communs.</p><p class="note">Le mode à deux a sa propre session : tes votes solo restent à part.</p><button class="btn" data-a="duoon" style="margin-top:12px">Passer en mode à deux</button>`;
@@ -446,31 +505,47 @@ let sqx='all';/* v2.9 : recherche filtrable (fille / garçon) */
 function srRes(){const k=norm(sq.trim()),v=cur().votes;if(!k)return`<p class="note">Tape un prénom, avec ou sans accents : « eloise » trouve Éloïse.</p>`;
  const r=D.filter(x=>(sqx==='all'||x.s===sqx||x.x)&&(x.k.includes(k)||x.v.some(w=>norm(w).includes(k))));
  const sc=x=>x.k===k?0:x.k.startsWith(k)?1:x.k.includes(k)?2:3;r.sort((a,b)=>sc(a)-sc(b)||b.c25-a.c25||(a.rk||1e6)-(b.rk||1e6));
- if(!r.length)return`<p class="note">Aucun prénom trouvé pour « ${esc(sq.trim())} » parmi les ${fmt(D.length)}.</p>`;
+ if(!r.length)return`<p class="note">Aucun prénom trouvé pour « ${esc(sq.trim())} » parmi les ${fmt(D.length)}.</p>${addOffer(sq)}`;
  return`<div class="gl">${pl(r.length,'résultat')}${r.length>60?' · les 60 premiers':''}</div><div class="grp">${r.slice(0,60).map(x=>{const st=v[x.n],al=x.k.includes(k)?'':(x.v.find(w=>norm(w).includes(k))||'');
-  return`<div class="li sr-li"><div class="in">${av(x)}<button class="tx" data-f="${esc(x.n)}"><div class="n">${esc(x.n)}</div><div class="d">${al?'Aussi écrit '+esc(al)+' · ':''}${esc(x.m||peakLabel(x))}</div></button>
-  <button class="svb y ${st==='y'||st==='h'?'on':''}" data-sv="y" data-n="${esc(x.n)}" aria-pressed="${st==='y'||st==='h'}" aria-label="Oui pour ${esc(x.n)}">${ic('yes',20,2.6)}</button><button class="svb h ${st==='h'?'on':''}" data-sv="h" data-n="${esc(x.n)}" aria-pressed="${st==='h'}" aria-label="Coup de cœur pour ${esc(x.n)}">${st==='h'?icf('heart',20):ic('heart',20)}</button></div></div>`}).join('')}</div>`}
+  return`<div class="li sr-li"><div class="in">${av(x)}<button class="tx" data-f="${esc(x.n)}"><div class="n">${esc(x.n)}</div><div class="d">${al?'Aussi écrit '+esc(al)+' · ':''}${esc(desc(x))}</div></button>
+  <button class="svb y ${st==='y'||st==='h'?'on':''}" data-sv="y" data-n="${esc(x.n)}" aria-pressed="${st==='y'||st==='h'}" aria-label="Oui pour ${esc(x.n)}">${ic('yes',20,2.6)}</button><button class="svb h ${st==='h'?'on':''}" data-sv="h" data-n="${esc(x.n)}" aria-pressed="${st==='h'}" aria-label="Coup de cœur pour ${esc(x.n)}">${st==='h'?icf('heart',20):ic('heart',20)}</button></div></div>`}).join('')}</div>${addOffer(sq)}`}
 function searchSheet(){sheet(`<h2 class="h1" style="margin-top:4px">Chercher un prénom</h2><label class="search">${ic('search',18)}<span class="sr">Chercher un prénom</span><input id="sq" type="search" placeholder="Parmi ${fmt(D.length)} prénoms" value="${esc(sq)}" autocomplete="off" autocapitalize="words" enterkeyhint="search"></label><div class="chips sqx">${[['all','Tous'],['f','Filles'],['m','Garçons']].map(([k,l])=>`<button data-sx="${k}" aria-pressed="${sqx===k}">${l}</button>`).join('')}</div><div id="srr">${srRes()}</div>`,el=>{
  const i=el.querySelector('#sq'),out=el.querySelector('#srr');i.oninput=()=>{sq=i.value;out.innerHTML=srRes()};setTimeout(()=>i.focus(),80);
- el.onclick=e=>{const sx=e.target.closest('[data-sx]');if(sx){sqx=sx.dataset.sx;el.querySelectorAll('[data-sx]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.sx===sqx));out.innerHTML=srRes();return}const f=e.target.closest('[data-f]');if(f){fiche(f.dataset.f);return}const b=e.target.closest('[data-sv]');if(!b)return;const n=b.dataset.n,t=b.dataset.sv,cv=cur().votes[n];
+ el.onclick=e=>{const ad=e.target.closest('[data-addn]');if(ad){addSheet(ad.dataset.addn);return}const sx=e.target.closest('[data-sx]');if(sx){sqx=sx.dataset.sx;el.querySelectorAll('[data-sx]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.sx===sqx));out.innerHTML=srRes();return}const f=e.target.closest('[data-f]');if(f){fiche(f.dataset.f);return}const b=e.target.closest('[data-sv]');if(!b)return;const n=b.dataset.n,t=b.dataset.sv,cv=cur().votes[n];
   setVote(n,t==='h'&&cv==='h'?'y':t==='y'&&(cv==='y'||cv==='h')?'n':t);toast(t==='h'&&cv!=='h'?n+' : coup de cœur':t==='y'&&cv!=='y'&&cv!=='h'?n+' ajouté à ta liste':n+' retiré');out.innerHTML=srRes()}})}
-function fiche(n){const x=BY[n];const v=cur().votes[n];const sib=x.o?D.filter(y=>y.o===x.o&&(y.s===x.s||y.x)&&y!==x&&y.m).slice(0,6).map(y=>y.n):[];
- sheet(`<h2 class="h1" style="margin-top:4px">${esc(x.n)}${x.x?'<span class="tag">mixte</span>':''}</h2><p style="font:italic 19px/1.3 var(--serif);margin:-6px 0 12px">${x.m?'« '+esc(x.m)+' »':'Sens non renseigné pour ce prénom.'}</p>
+function fiche(n){const x=BY[n];if(!x)return;const v=cur().votes[n];const sib=x.o?D.filter(y=>y.o===x.o&&(y.s===x.s||y.x)&&y!==x&&y.m).slice(0,6).map(y=>y.n):[];
+ sheet(`<h2 class="h1" style="margin-top:4px">${esc(x.n)}${x.x?'<span class="tag">mixte</span>':''}</h2><p style="font:italic 19px/1.3 var(--serif);margin:-6px 0 12px">${x.m?'« '+esc(x.m)+' »':x.cu?'Ajouté par '+esc(cuBy(x)):'Sens non renseigné pour ce prénom.'}</p>
  <div class="says"><button class="btn alt" data-say="${esc(x.n)}">${ic('sound',20)} Écouter</button>${S.nom?`<button class="btn alt" data-say="${esc(withNom(x.n))}">${ic('sound',20)} Avec ${esc(S.nom)}</button>`:''}</div>
- <div class="gl">Naissances en France</div>
+ ${x.cu?`<div class="info"><i></i><div><b>Prénom ajouté par ${esc(cuBy(x))}</b>Il n'est pas dans les 15 000 prénoms du fichier INSEE de Petit Nom : pas de chiffres, de sens ni de fête pour lui.</div></div>
+ <div class="grp"><div class="fld"><span>Sexe</span><b>${x.x?'Mixte':x.s==='f'?'Fille':'Garçon'}</b></div><div class="fld"><span>Rythme</span><b>${pl(x.y,'syllabe')} (estimé) · ${[...x.n].length} lettres</b></div></div>`:`<div class="gl">Naissances en France</div>
  <div class="kpi"><div>${x.c25?`<b>${fmt(x.c25)}</b><small>${x.c25>1?'bébés':'bébé'} en 2025${x.r25?' · '+ord(x.r25)+' '+(x.s==='f'?'féminin':'masculin'):''}</small>`:`<small style="font-size:16px;font-weight:700">Aucune naissance recensée en 2025</small>`}</div>${x.t5!==null?tChip(x):''}</div>
  <div class="bars" id="chart"><div class="skel"></div></div>
  <div class="grp" id="facts"></div>
  <div class="grp"><div class="fld"><span>Fête</span><b>${feLabel(x,1)}</b></div><div class="fld"><span>Sexe</span><b>${x.x?'Mixte, surtout '+(x.s==='f'?'fille':'garçon'):x.s==='f'?'Fille':'Garçon'}</b></div><div class="fld"><span>Origine</span><b>${esc(x.o||'Non renseignée')}</b></div><div class="fld"><span>Rythme</span><b>${pl(x.y,'syllabe')} · ${x.n.length} lettres</b></div><div class="fld"><span>En France</span><b>${esc(x.pop)}</b></div></div>
  ${x.v.length?`<div class="gl">Autres orthographes</div><p style="margin:0 4px">${x.v.slice(0,6).map(esc).join(' · ')}</p>`:''}
  ${proches(x).length?`<div class="gl">Proches</div><p style="margin:0 4px">${proches(x).map(esc).join(' · ')}</p>`:''}
- ${sib.length?`<div class="gl">Même origine</div><p style="margin:0 4px">${sib.map(esc).join(' · ')}</p>`:''}
+ ${sib.length?`<div class="gl">Même origine</div><p style="margin:0 4px">${sib.map(esc).join(' · ')}</p>`:''}`}
  ${harmony(x)}
  <div class="gl">Ta réponse${S.mode==='duo'?' ('+esc(whoName(ses().who))+')':''}</div>${seg('fv',[['x','Jamais'],['n','Non'],['y','Oui'],['h','Cœur']],nvSet().has(n)?'x':v||'')}${nvSet().has(n)&&!NV().includes(n)?`<p class="note">${esc(pname())} a mis « Jamais » sur ce prénom.</p>`:''}
- <p class="note"><b>Officiel</b> : naissances et rangs du fichier des prénoms de l'INSEE (édition 2026, naissances de 1900 à 2025, nombres arrondis par l'INSEE). <b>Estimé</b> : sens, origine et syllabes, d'après les étymologies usuelles.</p>`,el=>{const c=el.querySelector('#chart'),f=el.querySelector('#facts');
-  loadYears().then(Y=>{const d=Y[x.i];if(!d||!c.isConnected)return;drawBars(c,d.slice(4),x);
+ <div class="gl">Ma note</div><div class="notebox"><textarea id="fnote" maxlength="400" rows="3" placeholder="Un souvenir, une idée de second prénom…" aria-label="Ma note sur ${esc(n)}">${esc(noteOf(n))}</textarea><p class="note">${ic('lock',14)}<span>Visible seulement par toi. Elle reste sur ce téléphone et n'est jamais envoyée${S.mode==='duo'?', même à '+esc(pname()):''}.</span></p></div>
+ ${x.cu==='me'?`<button class="more" data-cu="del" style="color:var(--t2)">Retirer ce prénom ajouté</button>`:''}
+ ${x.cu?'':`<p class="note"><b>Officiel</b> : naissances et rangs du fichier des prénoms de l'INSEE (édition 2026, naissances de 1900 à 2025, nombres arrondis par l'INSEE). <b>Estimé</b> : sens, origine et syllabes, d'après les étymologies usuelles.</p>`}`,el=>{const c=el.querySelector('#chart'),f=el.querySelector('#facts');
+  const ta=el.querySelector('#fnote');if(ta){ta.oninput=()=>{setNote(n,ta.value);save()};ta.onblur=()=>render()}
+  if(c)loadYears().then(Y=>{const d=Y[x.i];if(!d||!c.isConnected)return;drawBars(c,d.slice(4),x);
    const [tot,pc,fy,gp]=d;f.innerHTML=`<div class="fld"><span>Nés depuis 1900</span><b>${fmt(tot)}</b></div>${x.py?`<div class="fld"><span>Année record</span><b>${x.py} · ${bb(pc)}</b></div>`:''}${fy>1900?`<div class="fld"><span>Premières naissances</span><b>${fy}</b></div>`:''}${x.x?`<div class="fld"><span>Répartition</span><b>${gp} % filles · ${100-gp} % garçons</b></div>`:''}`}).catch(()=>{c.innerHTML='<p class="note">Courbe indisponible hors connexion.</p>'});
-  el.onclick=e=>{const b=e.target.closest('[data-seg=fv]');if(!b)return;if(b.dataset.v==='x')setNever(n,true);else setVote(n,b.dataset.v);fiche(n)}})}
+  el.onclick=e=>{if(e.target.closest('[data-cu=del]')){delCustom(n);closeSheet();render();toast(n+' retiré de tes prénoms');return}const b=e.target.closest('[data-seg=fv]');if(!b)return;if(b.dataset.v==='x')setNever(n,true);else setVote(n,b.dataset.v);fiche(n)}})}
+/* v4.2 A : ajouter un prénom absent de la liste */
+function addOffer(t){const c=cleanName(t);return c&&!findName(c)?`<button class="btn alt addn" data-addn="${esc(c)}">${ic('plus',18)} Ajouter « ${esc(c)} » à mes prénoms</button>`:''}
+function addSheet(pre){let sx='f';
+ const chk=t=>{const c=cleanName(t);if(!t.trim())return'';if(!c)return'<p class="note">Seulement des lettres (accents compris), un tiret, une apostrophe ou un espace, de 2 à 30 caractères.</p>';const f=findName(c);return f?`<p class="note">${esc(f.n)} est déjà dans Petit Nom. <button class="lnk" data-f="${esc(f.n)}">Voir sa fiche</button></p>`:''};
+ sheet(`<h2 class="h1" style="margin-top:4px">Ajouter un prénom</h2><p style="color:var(--t2)">Un prénom qui n'est pas dans la liste ? Ajoute-le : il entre dans ta liste${S.mode==='duo'?`, et ${esc(pname())} le verra sur sa prochaine carte`:''}.</p>
+ <div class="grp"><div class="fld"><label for="an">Prénom</label><input id="an" value="${esc(pre||'')}" maxlength="30" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Ex. Maëlya"></div></div><div id="aex"></div>
+ <div class="gl">C'est un prénom de</div>${seg('asx',[['f','Fille'],['m','Garçon'],['x','Mixte']],sx)}
+ <div class="two" style="margin-top:16px"><button class="btn alt" data-ad="h">${ic('heart',18)} En coup de cœur</button><button class="btn" data-ad="y">${ic('yes',18,2.6)} Ajouter en oui</button></div>`,el=>{
+  const i=el.querySelector('#an'),ex=el.querySelector('#aex');const up=()=>{ex.innerHTML=chk(i.value);const c=cleanName(i.value),ok=!!c&&!findName(c);el.querySelectorAll('[data-ad]').forEach(b=>b.disabled=!ok)};i.oninput=up;up();setTimeout(()=>i.focus(),80);
+  el.onclick=e=>{const g=e.target.closest('[data-seg=asx]');if(g){sx=g.dataset.v;el.querySelectorAll('[data-seg=asx]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===sx));return}
+   const f=e.target.closest('[data-f]');if(f){fiche(f.dataset.f);return}const b=e.target.closest('[data-ad]');if(!b||b.disabled)return;
+   const x=addCustom(cleanName(i.value),sx,b.dataset.ad);if(!x)return;closeSheet();render();toast(x.n+(b.dataset.ad==='h'?' ajouté en coup de cœur':' ajouté à tes oui'))}})}
 function filters(){const s=ses(),f=s.filt;
  const cnt=()=>{const p=pool(),v=cur().votes;return[p.length,p.filter(x=>!v[x.n]).length]};
  const chips=(id,arr,val,lab)=>`<div class="chips">${arr.map(v=>`<button data-seg="${id}" data-v="${esc(v)}" aria-pressed="${val===v}">${lab?lab(v):esc(v)}</button>`).join('')}</div>`;
@@ -664,7 +739,8 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-tab],[data
  if(t.dataset.seg){const v=t.dataset.v;if(t.dataset.seg==='lt')S.lt=v;if(t.dataset.seg==='who'){ses().who=v;poolCache.key=''}save();render();return}
  const a=t.dataset.a,n=t.dataset.n;
  if(a==='start'){UI.stage='setup1';render()}
- else if(a==='fiche')fiche(n);else if(a==='search')searchSheet();else if(a==='filters')filters();else if(a==='fltall'){const s=ses();s.filt=Object.assign(FILT(),{comp:s.filt.comp==='no'?'no':'all'});poolCache.key='';save();render();toast('Filtres remis à zéro')}else if(a==='hardreload')hardReload();else if(a==='settings')settings();else if(a==='menu'){closeSheet();UI.stage='splash';render()}else if(a==='theme'){S.theme=isDark()?'light':'dark';save();render()}
+ else if(a==='fiche')fiche(n);else if(a==='search')searchSheet();else if(a==='addname')addSheet(n||'');else if(a==='lfstart')lfStart();else if(a==='lfjoin')lfJoin();else if(a==='lfquit')lfQuit();
+ else if(a==='lpick'||a==='lfagree'){const me=lfMine(),r=lfRun();if(!me||!r.cur)return;const k=dkey(r.cur[0],r.cur[1]);me.p[k]=n;save();pushNow();if(r.pe[k]===n&&a==='lpick'){lock=true;pickFx(t,()=>{lock=false;render()})}else render()}else if(a==='filters')filters();else if(a==='fltall'){const s=ses();s.filt=Object.assign(FILT(),{comp:s.filt.comp==='no'?'no':'all'});poolCache.key='';save();render();toast('Filtres remis à zéro')}else if(a==='hardreload')hardReload();else if(a==='settings')settings();else if(a==='menu'){closeSheet();UI.stage='splash';render()}else if(a==='theme'){S.theme=isDark()?'light':'dark';save();render()}
  else if(a==='undo')undo();
  else if(a==='star'){const v=cur();setVote(n,v.votes[n]==='h'?'y':'h')}
  else if(a==='remove'){const prev=cur().votes[n],li=t.closest('.li');const done=()=>{setVote(n,'n');toastAct(n+' supprimé','Annuler',()=>{setVote(n,prev||'y')})};
@@ -727,8 +803,8 @@ const duoCode=()=>S.joined||S.code;
 async function dropDuoDoc(){if(!db||!uid)return;try{await db.doc('duo/'+uid).delete()}catch(e){}}
 let lastDuo='',duoErr=false;
 async function pushDb(){if(!db||!uid)return;
- try{await db.collection('data/users/'+uid).doc('state-'+S.dev).set({json:JSON.stringify(Object.assign({},S,{nom:''})),at:S.at})/* v4.1 : le nom de famille reste sur le téléphone, jamais envoyé */}catch(e){}
- if(S.mode==='duo'){const a=S.sess.duo.V.A,o={code:duoCode(),name:(S.moi||'Parent').slice(0,30),yes:yesOf(a),hearts:heartsOf(a),never:NV().slice(-3000),host:!S.joined,filt:JSON.stringify(S.sess.duo.filt),fam:S.sess.duo.fin.fam||''},k=JSON.stringify(o);
+ try{await db.collection('data/users/'+uid).doc('state-'+S.dev).set({json:JSON.stringify(Object.assign({},S,{nom:'',notes:{}})),at:S.at})/* v4.1 : le nom de famille reste sur le téléphone, jamais envoyé */}catch(e){}
+ if(S.mode==='duo'){const a=S.sess.duo.V.A,o={code:duoCode(),name:(S.moi||'Parent').slice(0,30),yes:yesOf(a),hearts:heartsOf(a),never:NV().slice(-3000),host:!S.joined,filt:JSON.stringify(S.sess.duo.filt),fam:S.sess.duo.fin.fam||'',added:CU().slice(0,200),lf:S.sess.duo.lf?JSON.stringify(S.sess.duo.lf):''},k=JSON.stringify(o);
   if(k===lastDuo)return;try{await db.doc('duo/'+uid).set(Object.assign(o,{at:Date.now()}));lastDuo=k;if(duoErr){duoErr=false;render()}}catch(e){console.warn('duo',e);if(!duoErr){duoErr=true;render()}}}}
 let lastM=null;
 function startSync(){if(unsub){try{unsub()}catch(e){}unsub=null}remote={};lastDuo='';lastM=null;famSync();if(!db||!uid||S.mode!=='duo')return;
@@ -736,9 +812,16 @@ function startSync(){if(unsub){try{unsub()}catch(e){}unsub=null}remote={};lastDu
  const tok=++syncTok;pushDb().then(()=>{if(tok===syncTok)listen(tok)})}
 let syncTok=0;
 function listen(tok){if(unsub){try{unsub()}catch(e){}unsub=null}
- try{unsub=(q=>q.limit?q.limit(8):q)(db.collection('duo').where('code','==',duoCode())).onSnapshot(sn=>{remote={};sn.docs.forEach(d=>{if(d.id!==uid){const o=d.data()||{};const L=a=>Array.isArray(a)?a.filter(n=>typeof n==='string'&&BY[n]):[];remote[d.id]={name:String(o.name||'Partenaire').slice(0,30),yes:L(o.yes),hearts:L(o.hearts),never:L(o.never)};
+ try{unsub=(q=>q.limit?q.limit(8):q)(db.collection('duo').where('code','==',duoCode())).onSnapshot(sn=>{remote={};sn.docs.forEach(d=>{if(d.id!==uid){const o=d.data()||{};const by=String(o.name||'Partenaire').slice(0,30);
+    if(Array.isArray(o.added))o.added.slice(0,200).forEach(c=>{const x=regCustom(c,by);if(x&&x.cu!=='me'){if(!Array.isArray(S.cuR))S.cuR=[];if(!S.cuR.some(z=>z.n===x.n)){S.cuR.push({n:x.n,s:x.x?'x':x.s,by});S.cuR=S.cuR.slice(-300);save()}}});
+    const L=a=>Array.isArray(a)?a.filter(n=>typeof n==='string'&&BY[n]):[];let lf=null;
+    try{if(typeof o.lf==='string'&&o.lf){const j=JSON.parse(o.lf);if(j&&typeof j.id==='string'&&Array.isArray(j.pool)){const pp={};if(j.p&&typeof j.p==='object')for(const [k,v] of Object.entries(j.p).slice(0,3000))if(typeof v==='string'&&k.length<130)pp[k]=v;lf={id:j.id.slice(0,12),t:+j.t||0,pool:L(j.pool).slice(0,200),p:pp}}}}catch(e){}
+    remote[d.id]={name:by,yes:L(o.yes),hearts:L(o.hearts),never:L(o.never),lf};
     if(!Array.isArray(S.linked))S.linked=[];if(!S.linked.includes(d.id)){S.linked.push(d.id);S.linked=S.linked.slice(-10);save();const nm=remote[d.id].name;setTimeout(()=>{try{const sh=$('#sh');if(sh&&sh.classList.contains('open')&&/Invite /.test(sh.textContent))closeSheet()}catch(e){}toast(`Vous êtes reliés : ${nm} est sur la même partie`)},400)}
    if(S.joined&&o.host&&!S.sess.duo.adopted&&typeof o.filt==='string'){try{const f=JSON.parse(o.filt);if(f&&typeof f==='object'){S.sess.duo.filt=Object.assign(FILT(),f);S.sess.duo.adopted=true;poolCache.key='';save()}}catch(e){}}}});
+  {const r=lfPeer(),me=S.sess.duo.lf;if(r&&(!me||me.id!==r.lf.id)){
+    if(me&&!Object.keys(me.p).length&&(r.lf.t<me.t||(r.lf.t===me.t&&r.lf.id<me.id))){S.sess.duo.lf={id:r.lf.id,t:r.lf.t,pool:r.lf.pool.slice(),p:{}};S.lfSeen=r.lf.id;save()}/* lancées en même temps : on garde la première */
+    else if(S.lfSeen!==r.lf.id&&(!me||r.lf.t>me.t)){S.lfSeen=r.lf.id;save();setTimeout(()=>toastAct(nmOf(r.name)+' lance la finale à deux','Rejoindre',lfJoin),700)}}}
   const now=matches();if(!lastM){const seen=new Set(S.seenM||[]),nw=now.filter(n=>!seen.has(n));if(S.seenM&&nw.length)setTimeout(()=>toast(nw.length===1?'Pendant ton absence, un nouveau match : '+nw[0]:'Pendant ton absence, '+nw.length+' nouveaux matchs : '+nw.slice(0,3).join(', ')+(nw.length>3?'…':'')),900)}
   if(lastM){const nw=now.filter(n=>!lastM.has(n));if(nw.length){const msg=nw.length===1?'C\'est un match : '+nw[0]:nw.length+' nouveaux prénoms en commun';toast(msg);bumpTitle(nw.length);localNotif('Petit Nom',nw.length===1?pname()+' a aussi dit oui à '+nw[0]:msg+' : '+nw.slice(0,3).join(', '))}}lastM=new Set(now);if(remote&&Object.keys(remote).length){S.seenM=now;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}try{navigator.setAppBadge&&(now.length?navigator.setAppBadge(now.length):navigator.clearAppBadge())}catch(e){}
   {for(const d of sn.docs){const o=d.data()||{};if(d.id!==uid&&typeof o.fam==='string'&&/^[A-Z0-9]{8}$/.test(o.fam)&&!S.sess.duo.fin.fam){S.sess.duo.fin.fam=o.fam;save();famSync()}}}
@@ -817,7 +900,7 @@ async function connect(){const tm=setTimeout(()=>{if(dbState==='wait'){dbState='
  try{if(window.claude?.use){db=await window.claude.use('db');const u=await window.claude.use('user');uid=u?await u.id():null}else if(window.PN_FB){const r=await fbConnect();db=r.db;uid=r.uid}}catch(e){console.warn('synchro',e);db=null}
  clearTimeout(tm);if(!db||!uid){db=null;dbState='off';dbOk(false);render();return}
  dbState='on';
- try{const sn=await db.collection('data/users/'+uid).doc('state-'+S.dev).get();if(sn.exists){const o=sn.data();const r=valid(JSON.parse(o.json));if(r&&(o.at||0)>(S.at||0)&&r.dev===S.dev){r.nom=S.nom||'';S=r;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}}}catch(e){}
+ try{const sn=await db.collection('data/users/'+uid).doc('state-'+S.dev).get();if(sn.exists){const o=sn.data();const r=valid(JSON.parse(o.json));if(r&&(o.at||0)>(S.at||0)&&r.dev===S.dev){r.nom=S.nom||'';r.notes=S.notes||{};S=r;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}}}catch(e){}
  dbOk(true);startSync();famSync();try{window.PNPush&&window.PNPush.sync(db,uid,duoCode())}catch(e){}render()}
 
 /* ---------- démarrage ---------- */
